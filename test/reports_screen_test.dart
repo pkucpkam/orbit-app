@@ -64,6 +64,14 @@ void main() {
     expect(find.text(AppStrings.reportCategories), findsOneWidget);
     expect(find.text('50%'), findsNWidgets(2));
 
+    // Kỳ năm dùng truy vấn riêng cho các khoản chi lớn nhất.
+    await tester.tap(find.text(AppStrings.periodYear));
+    await tester.pumpAndSettle();
+    expect(find.text('Cơm tấm'), findsOneWidget);
+    expect(find.text('Đổ xăng'), findsOneWidget);
+    await tester.tap(find.text(AppStrings.periodMonth));
+    await tester.pumpAndSettle();
+
     await tester.tap(find.text('Ăn uống').first);
     await tester.pumpAndSettle();
     expect(find.text('Cơm tấm'), findsOneWidget);

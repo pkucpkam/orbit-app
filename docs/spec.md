@@ -245,11 +245,10 @@ Firestore có truy vấn tổng hợp `sum()`, nhưng Tổng quan mở rất th�
 | Collection | Trường | Dùng cho |
 | --- | --- | --- |
 | `transactions` | `monthKey` ↑, `date` ↓ | Danh sách giao dịch của tháng |
-| `transactions` | `monthKey` ↑, `type` ↑, `date` ↓ | Lọc theo loại |
-| `transactions` | `categoryId` ↑, `date` ↓ | Giao dịch của một danh mục |
-| `transactions` | `walletId` ↑, `date` ↓ | Giao dịch của một ví |
 | `transactions` | `goalId` ↑, `date` ↓ | Lịch sử gửi của một mục tiêu |
-| `budgets` | `monthKey` ↑, `type` ↑ | Danh sách dự tính của tháng |
+| `transactions` | `type` ↑, `monthKey` ↑, `amount` ↓ | Khoản chi lớn nhất của quý hoặc năm |
+
+Lọc theo loại, danh mục, ví chạy phía client trên tháng đang xem nên không cần index riêng.
 
 Phân trang bằng `limit(30)` + `startAfterDocument`. Tìm theo ghi chú: MVP lọc phía client trên tháng đang xem, vì Firestore không có tìm kiếm toàn văn.
 

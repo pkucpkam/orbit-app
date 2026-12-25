@@ -5,6 +5,7 @@ import 'package:quy_dao/data/models/domain_values.dart';
 import 'package:quy_dao/data/models/month_summary.dart';
 import 'package:quy_dao/data/models/transaction.dart';
 import 'package:quy_dao/data/providers/app_state_providers.dart';
+import 'package:quy_dao/data/repositories/app_providers.dart';
 import 'package:quy_dao/data/repositories/budget_repository.dart';
 import 'package:quy_dao/data/repositories/month_summary_repository.dart';
 import 'package:quy_dao/data/repositories/transaction_repository.dart';
@@ -48,6 +49,23 @@ final reportRangeProvider =
       name: 'reportRangeProvider',
     );
 
+/// Giao dịch dùng để tìm các khoản chi lớn nhất của kỳ.
+///
+/// Kỳ tháng dùng lại stream mà Tổng quan đã mở. Quý và năm truy vấn riêng, nếu
+/// không sẽ phải tải mọi giao dịch của cả kỳ chỉ để lấy vài dòng.
+final _largestExpensesProvider = StreamProvider.autoDispose
+    .family<List<Transaction>, ReportRange>((ref, range) {
+      final uid = ref.watch(currentUidProvider);
+      if (uid == null) return Stream.value(const <Transaction>[]);
+      return ref
+          .watch(transactionRepositoryProvider)
+          .watchLargestExpenses(
+            uid,
+            monthKeysForPeriod(range.period, range.anchorMonthKey),
+            limit: topExpenseCount,
+          );
+    }, name: 'largestExpensesProvider');
+
 /// Số liệu đã tính sẵn cho màn Báo cáo.
 class ReportData {
   const ReportData({
@@ -74,22 +92,19 @@ class ReportData {
 }
 
 final reportDataProvider = Provider.autoDispose<AsyncValue<ReportData>>((ref) {
-  final (:period, :anchorMonthKey) = ref.watch(reportRangeProvider);
+  final range = ref.watch(reportRangeProvider);
+  final (:period, :anchorMonthKey) = range;
   final monthKeys = monthKeysForPeriod(period, anchorMonthKey);
   final categories = ref.watch(categoryMapProvider);
 
   final summaries = ref.watch(monthSummariesStreamProvider);
-  final transactions = <AsyncValue<List<Transaction>>>[
-    for (final key in monthKeys) ref.watch(transactionsStreamProvider(key)),
-  ];
+  final expenses = period == ReportPeriod.month
+      ? ref.watch(transactionsStreamProvider(anchorMonthKey))
+      : ref.watch(_largestExpensesProvider(range));
   final budgets = <AsyncValue<List<Budget>>>[
     for (final key in monthKeys) ref.watch(budgetsStreamProvider(key)),
   ];
-  for (final source in <AsyncValue<Object?>>[
-    summaries,
-    ...transactions,
-    ...budgets,
-  ]) {
+  for (final source in <AsyncValue<Object?>>[summaries, expenses, ...budgets]) {
     if (source.hasValue) continue;
     return source.hasError
         ? AsyncError<ReportData>(source.error!, source.stackTrace!)
@@ -114,9 +129,7 @@ final reportDataProvider = Provider.autoDispose<AsyncValue<ReportData>>((ref) {
       plannedExpense: plannedTotal(plans, TransactionType.expense),
       categoryTotals: expenseByCategory(inPeriod, categories),
       trend: trendMonthKeys(period, anchorMonthKey).map(summaryOf).toList(),
-      topExpenses: topExpenses(
-        transactions.expand((months) => months.requireValue),
-      ),
+      topExpenses: topExpenses(expenses.requireValue),
     ),
   );
 }, name: 'reportDataProvider');

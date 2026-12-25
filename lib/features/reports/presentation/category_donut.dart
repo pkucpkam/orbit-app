@@ -35,7 +35,10 @@ class CategoryDonut extends ConsumerWidget {
     return <_Slice>[
       for (final (index, item) in totals.take(_maxSlices).indexed)
         (
-          categoryId: item.categoryId,
+          // Phần chưa phân loại không lọc được nên không cho bấm.
+          categoryId: item.categoryId == uncategorizedId
+              ? null
+              : item.categoryId,
           name: categories[item.categoryId]?.name ?? AppStrings.uncategorized,
           amount: item.amount,
           color: colors[index],

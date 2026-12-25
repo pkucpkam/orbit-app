@@ -79,17 +79,23 @@ void main() {
         const <MonthSummary>[
           MonthSummary(
             monthKey: '2026-10',
-            byCategory: <String, int>{'salary': 900, 'food': 100, 'fun': 0},
+            totalExpense: 100,
+            // '' là khoản thu cũ thiếu danh mục, không được tính là chi.
+            byCategory: <String, int>{'salary': 900, 'food': 100, '': 300},
           ),
           MonthSummary(
             monthKey: '2026-11',
-            byCategory: <String, int>{'food': 50, 'home': 400},
+            totalExpense: 450,
+            byCategory: <String, int>{'food': 50, 'deleted': 400},
           ),
         ],
-        const <String, Category>{'salary': salary},
+        <String, Category>{
+          'salary': salary,
+          'food': salary.copyWith(id: 'food', type: 'expense'),
+        },
       );
       expect(totals, <CategoryTotal>[
-        (categoryId: 'home', amount: 400),
+        (categoryId: uncategorizedId, amount: 400),
         (categoryId: 'food', amount: 150),
       ]);
     });

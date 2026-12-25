@@ -119,8 +119,10 @@ Tiến độ phát triển được chia theo 5 giai đoạn roadmap chính quy 
   - *Xong khi:* Tick trên Tổng quan hoặc màn riêng thì trừ ví đúng một lần, bỏ tick thì hoàn lại, mỗi tháng một danh sách mới.
 - [x] **6.11. Nhắc nhở, riêng tư & font**
   - *Xong khi:* Nhắc hạn khoản cố định; không nhắc ngày đã ghi; che đa nhiệm khi bật khóa; cẩm nang có tính năng mới; đóng gói Plus Jakarta Sans.
-- [ ] **6.7. Deploy rules mới**
-  - *Xong khi:* `firestore.rules` (thêm `isWithdrawal`, chặn ghi trùng định kỳ) đã được deploy lên project dev và prod.
+- [x] **6.12. CI & tối ưu báo cáo**
+  - *Xong khi:* GitHub Actions chạy format, analyze, test và test rules; báo cáo quý và năm chỉ đọc 5 khoản chi lớn nhất; bỏ index không dùng.
+- [ ] **6.7. Deploy rules và index mới**
+  - *Xong khi:* `firestore.rules` (thêm `isWithdrawal`, chặn ghi trùng định kỳ) và `firestore.indexes.json` đã được deploy lên project dev và prod.
 - [ ] **6.8. Chuẩn bị phát hành**
   - *Xong khi:* Đổi `applicationId` khỏi `com.yourname.quy_dao`, có khóa ký release riêng, cấu hình URL scheme Google và Sign in with Apple cho iOS.
 - [ ] **6.9. Tự gom phần dư cuối tháng (SAV-5)**

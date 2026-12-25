@@ -118,6 +118,7 @@ Dự án áp dụng quy chuẩn phân tích tĩnh nghiêm ngặt và kiểm th�
   ```bash
   flutter analyze
   ```
+- **CI:** GitHub Actions (`.github/workflows/ci.yml`) chạy format, analyze, test và test rules cho mỗi pull request và khi push lên `main`.
 - **Chạy toàn bộ Unit & Widget Tests:**
   ```bash
   flutter test

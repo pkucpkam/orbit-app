@@ -32,28 +32,42 @@ List<String> trendMonthKeys(ReportPeriod period, String anchorMonthKey) {
   );
 }
 
-/// Chi tiêu theo danh mục, lớn nhất trước. Bỏ danh mục thu và số không dương.
+/// Id của phần chi không gắn với danh mục nào.
+const String uncategorizedId = '';
+
+/// Chi tiêu theo danh mục, lớn nhất trước; tổng luôn bằng tổng chi của kỳ.
+///
+/// `byCategory` gộp cả thu lẫn chi, nên danh mục không rõ loại (dữ liệu cũ
+/// thiếu danh mục) không thể coi là chi. Phần chi chưa phân loại được tính bằng
+/// tổng chi trừ các danh mục chi đã biết.
 List<CategoryTotal> expenseByCategory(
   Iterable<MonthSummary> summaries,
   Map<String, Category> categories,
 ) {
   final totals = <String, int>{};
+  var uncategorized = 0;
   for (final summary in summaries) {
+    uncategorized += summary.totalExpense;
     summary.byCategory.forEach((id, amount) {
-      if (categories[id]?.type == TransactionType.income) return;
+      if (categories[id]?.type != TransactionType.expense) return;
       totals[id] = (totals[id] ?? 0) + amount;
+      uncategorized -= amount;
     });
   }
+  totals[uncategorizedId] = uncategorized;
   return <CategoryTotal>[
     for (final MapEntry(key: id, value: amount) in totals.entries)
       if (amount > 0) (categoryId: id, amount: amount),
   ]..sort((a, b) => b.amount.compareTo(a.amount));
 }
 
+/// Số khoản chi lớn nhất hiện trong báo cáo.
+const int topExpenseCount = 5;
+
 /// Những khoản chi lớn nhất trong [transactions].
 List<Transaction> topExpenses(
   Iterable<Transaction> transactions, {
-  int limit = 5,
+  int limit = topExpenseCount,
 }) {
   final expenses =
       transactions.where((tx) => tx.type == TransactionType.expense).toList()

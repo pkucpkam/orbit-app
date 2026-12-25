@@ -9,6 +9,7 @@ import 'dart:async';
 import 'package:cloud_firestore/cloud_firestore.dart' hide Transaction;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:quy_dao/data/firestore_paths.dart';
+import 'package:quy_dao/data/models/domain_values.dart';
 import 'package:quy_dao/data/models/transaction.dart';
 import 'package:quy_dao/data/repositories/app_providers.dart';
 import 'package:quy_dao/data/repositories/firestore_dates.dart';
@@ -25,6 +26,16 @@ abstract interface class TransactionRepository {
     String uid,
     String goalId, {
     int limit = 30,
+  });
+
+  /// Các khoản chi lớn nhất của [monthKeys], chỉ đọc [limit] document.
+  ///
+  /// Khi index chưa được deploy thì đọc mọi khoản chi của kỳ, nên kết quả có
+  /// thể nhiều hơn [limit] và chưa sắp xếp.
+  Stream<List<Transaction>> watchLargestExpenses(
+    String uid,
+    List<String> monthKeys, {
+    required int limit,
   });
 
   /// Giao dịch trong khoảng [from, to) để xuất dữ liệu, cũ nhất trước.
@@ -60,6 +71,22 @@ Transaction transactionFromDoc(DocumentSnapshot<Map<String, dynamic>> doc) =>
       'id': doc.id,
     }).copyWith(isPending: doc.metadata.hasPendingWrites);
 
+/// Chuyển sang [fallback] nếu [primary] lỗi vì thiếu composite index.
+Stream<T> fallbackOnMissingIndex<T>(
+  Stream<T> primary,
+  Stream<T> Function() fallback,
+) async* {
+  try {
+    // `yield*` đẩy lỗi thẳng cho bên nghe nên không bắt được bằng try/catch.
+    await for (final value in primary) {
+      yield value;
+    }
+  } on FirebaseException catch (error) {
+    if (error.code != 'failed-precondition') rethrow;
+    yield* fallback();
+  }
+}
+
 class FirestoreTransactionRepository implements TransactionRepository {
   FirestoreTransactionRepository(this._firestore);
 
@@ -88,6 +115,21 @@ class FirestoreTransactionRepository implements TransactionRepository {
         .orderBy('date', descending: true)
         .limit(limit),
   );
+
+  @override
+  Stream<List<Transaction>> watchLargestExpenses(
+    String uid,
+    List<String> monthKeys, {
+    required int limit,
+  }) {
+    final expenses = _transactions(uid)
+        .where('type', isEqualTo: TransactionType.expense)
+        .where('monthKey', whereIn: monthKeys);
+    return fallbackOnMissingIndex(
+      _watch(expenses.orderBy('amount', descending: true).limit(limit)),
+      () => _watch(expenses),
+    );
+  }
 
   // includeMetadataChanges để biểu tượng "chờ đồng bộ" biến mất ngay khi máy
   // chủ xác nhận.
