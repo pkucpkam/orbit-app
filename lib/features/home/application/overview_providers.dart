@@ -7,6 +7,8 @@ import 'package:quy_dao/data/repositories/month_summary_repository.dart';
 import 'package:quy_dao/features/budgets/domain/budget_math.dart';
 import 'package:quy_dao/features/home/domain/month_overview.dart';
 import 'package:quy_dao/features/home/domain/streak_calculator.dart';
+import 'package:quy_dao/features/recurring/application/fixed_expense_providers.dart';
+import 'package:quy_dao/features/recurring/domain/fixed_expense.dart';
 import 'package:quy_dao/features/savings/domain/goal_progress.dart';
 
 final monthOverviewProvider = Provider<MonthOverview>((ref) {
@@ -24,6 +26,7 @@ final monthOverviewProvider = Provider<MonthOverview>((ref) {
       ref.watch(monthStartDayProvider),
       today,
     ),
+    unpaidFixedExpense: unpaidTotal(ref.watch(fixedExpenseItemsProvider)),
   );
 }, name: 'monthOverviewProvider');
 

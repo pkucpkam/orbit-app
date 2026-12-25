@@ -13,5 +13,5 @@ Mọi lệnh ghi đi qua `commitOfflineFirst`: chờ tối đa 0,8 giây để b
 
 ## 3. Hệ quả (Consequences)
 - **Tích cực:** Ghi chép hoạt động như nhau khi có mạng và mất mạng.
-- **Tiêu cực / Đánh đổi:** Lỗi trả về muộn chỉ nằm trong log; Firestore tự hoàn tác thay đổi cục bộ.
-- **Giải pháp giảm thiểu:** Dữ liệu được kiểm tra ở client trước khi ghi. Riêng tính lại số liệu và xóa tài khoản vẫn chờ máy chủ vì cần kết quả chắc chắn.
+- **Tiêu cực / Đánh đổi:** Lỗi có thể đến sau khi UI đã báo lưu xong; Firestore tự hoàn tác thay đổi cục bộ.
+- **Giải pháp giảm thiểu:** Lỗi đến muộn được phát qua `lateWriteFailuresProvider` để hiện thông báo; lệnh ghi còn chờ từ lần mở app trước thì SDK không trả lỗi về. Dữ liệu được kiểm tra ở client trước khi ghi. Riêng tính lại số liệu và xóa tài khoản vẫn chờ máy chủ vì cần kết quả chắc chắn.

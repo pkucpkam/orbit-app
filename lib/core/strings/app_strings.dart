@@ -661,4 +661,19 @@ abstract final class AppStrings {
       'Gợi ý: sao chép dự tính này sang tháng sau.';
   static const String overdueHint =
       'Mục tiêu đã quá hạn. Bạn có thể dời hạn để chia nhỏ số tiền cần gom.';
+
+  // Để dành cho khoản cố định, lỗi đồng bộ, ẩn ví
+  static String reservedForFixed(String amount) =>
+      'Đã để dành $amount cho khoản cố định chưa chi';
+  static String fixedExpenseShortfall(String amount) =>
+      'Khoản cố định chưa chi nhiều hơn phần còn lại $amount';
+  static const String understood = 'Đã hiểu';
+  static const String changeRejected =
+      'Có thay đổi không đồng bộ được nên đã được hoàn lại. Bạn kiểm tra và ghi lại nhé.';
+  static const String hideWallet = 'Ẩn ví';
+  static const String hideWalletTitle = 'Ví này vẫn còn số dư';
+  static String hideWalletMessage(String amount) =>
+      'Ẩn ví thì $amount không còn tính vào tổng số dư. Bạn có thể chuyển tiền sang ví khác trước.';
+  static String walletInUse(int count) =>
+      '$count khoản cố định hoặc định kỳ đang dùng ví này. Hãy đổi ví cho các khoản đó trước.';
 }

@@ -14,12 +14,14 @@ MonthOverview _overview({
   int plannedExpense = 0,
   int savingNeeded = 0,
   int remainingDays = 10,
+  int unpaidFixed = 0,
 }) => MonthOverview(
   summary: MonthSummary(monthKey: '2026-10', totalExpense: spent),
   plannedIncome: plannedIncome,
   plannedExpense: plannedExpense,
   monthlySavingNeeded: savingNeeded,
   remainingDays: remainingDays,
+  unpaidFixedExpense: unpaidFixed,
 );
 
 void main() {
@@ -38,6 +40,34 @@ void main() {
         spent: 3000,
       );
       expect(overview.remainingToSpend, 5000);
+    });
+
+    test('Để dành tiền cho khoản cố định, tick xong số tự do không đổi', () {
+      final unpaid = _overview(plannedExpense: 5000, unpaidFixed: 3000);
+      expect(unpaid.freeToSpend, 2000);
+      expect(unpaid.dailyAllowance, 200);
+      final paid = _overview(plannedExpense: 5000, spent: 3000);
+      expect(paid.freeToSpend, 2000);
+    });
+
+    test('Không đủ trả khoản cố định thì báo phần thiếu, không báo vượt', () {
+      final overview = _overview(
+        plannedExpense: 5000,
+        spent: 3000,
+        unpaidFixed: 2500,
+      );
+      expect(overview.freeToSpend, 0);
+      expect(overview.fixedShortfall, 500);
+      expect(monthMood(overview), MonthMood.nearLimit);
+    });
+
+    test('Tháng đã qua không để dành nữa', () {
+      final overview = _overview(
+        plannedExpense: 5000,
+        unpaidFixed: 3000,
+        remainingDays: 0,
+      );
+      expect(overview.reservedForFixed, 0);
     });
 
     test('Vượt hạn mức hoặc hết tháng thì mức mỗi ngày bằng 0', () {

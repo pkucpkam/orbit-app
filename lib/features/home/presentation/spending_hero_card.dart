@@ -33,8 +33,9 @@ class _Remaining extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final remaining = overview.remainingToSpend;
-    final isOver = remaining < 0;
+    final isOver = overview.remainingToSpend < 0;
+    final amount = isOver ? -overview.remainingToSpend : overview.freeToSpend;
+    final fixedMessage = _fixedMessage();
     return Column(
       children: <Widget>[
         OrbitProgressRing(
@@ -53,7 +54,7 @@ class _Remaining extends StatelessWidget {
                 const SizedBox(height: AppTokens.space4),
                 FittedBox(
                   child: Text(
-                    formatMoneyVnd(remaining.abs()),
+                    formatMoneyVnd(amount),
                     style: AppTextStyles.screenTitle.copyWith(fontSize: 30.0),
                   ),
                 ),
@@ -72,7 +73,26 @@ class _Remaining extends StatelessWidget {
           textAlign: TextAlign.center,
           style: AppTextStyles.body,
         ),
+        if (fixedMessage != null)
+          Text(
+            fixedMessage,
+            textAlign: TextAlign.center,
+            style: AppTextStyles.caption,
+          ),
       ],
+    );
+  }
+
+  /// Giải thích vì sao con số nhỏ hơn dự tính trừ đã chi.
+  String? _fixedMessage() {
+    if (overview.reservedForFixed == 0) return null;
+    if (overview.fixedShortfall > 0) {
+      return AppStrings.fixedExpenseShortfall(
+        formatMoneyVnd(overview.fixedShortfall),
+      );
+    }
+    return AppStrings.reservedForFixed(
+      formatMoneyVnd(overview.reservedForFixed),
     );
   }
 

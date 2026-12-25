@@ -15,6 +15,21 @@ void showNoticeOn(ScaffoldMessengerState messenger, String message) => messenger
   ..hideCurrentSnackBar()
   ..showSnackBar(SnackBar(content: Text(message), duration: _noticeDuration));
 
+/// Thông báo quan trọng, ở lại đến khi người dùng bấm đã hiểu.
+void showImportantNotice(BuildContext context, String message) =>
+    ScaffoldMessenger.of(context)
+      ..hideCurrentSnackBar()
+      ..showSnackBar(
+        SnackBar(
+          content: Text(message),
+          persist: true,
+          action: SnackBarAction(
+            label: AppStrings.understood,
+            onPressed: () {},
+          ),
+        ),
+      );
+
 void showUndoNotice(
   ScaffoldMessengerState messenger,
   String message, {

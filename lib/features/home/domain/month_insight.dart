@@ -16,7 +16,7 @@ MonthMood monthMood(MonthOverview overview) {
   }
   if (!overview.hasPlan) return MonthMood.noPlan;
   if (overview.remainingToSpend < 0) return MonthMood.overLimit;
-  return overview.usedPercent >= _nearLimitPercent
+  return overview.usedPercent >= _nearLimitPercent || overview.freeToSpend == 0
       ? MonthMood.nearLimit
       : MonthMood.comfortable;
 }

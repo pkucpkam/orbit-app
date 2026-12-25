@@ -6,6 +6,7 @@ import 'package:quy_dao/core/theme/app_tokens.dart';
 import 'package:quy_dao/core/utils/money_format.dart';
 import 'package:quy_dao/core/widgets/app_sheet.dart';
 import 'package:quy_dao/core/widgets/async_content.dart';
+import 'package:quy_dao/core/widgets/feedback.dart';
 import 'package:quy_dao/core/widgets/form_fields.dart';
 import 'package:quy_dao/core/widgets/pill_button.dart';
 import 'package:quy_dao/core/widgets/save_form.dart';
@@ -13,6 +14,7 @@ import 'package:quy_dao/core/widgets/surface_card.dart';
 import 'package:quy_dao/data/models/domain_values.dart';
 import 'package:quy_dao/data/models/wallet.dart';
 import 'package:quy_dao/data/providers/app_state_providers.dart';
+import 'package:quy_dao/data/repositories/recurring_repository.dart';
 import 'package:quy_dao/data/repositories/wallet_repository.dart';
 import 'package:quy_dao/features/transactions/presentation/transaction_sheet.dart';
 
@@ -156,8 +158,34 @@ class _WalletSheetState extends ConsumerState<WalletSheet> with SaveFormState {
     );
   }
 
+  /// Ví đang được khoản lặp lại dùng thì không cho ẩn, nếu không tiền sẽ tiếp
+  /// tục bị trừ ở nơi người dùng không còn thấy.
+  Future<void> _hide(Wallet wallet) async {
+    final recurring = await ref.read(recurringStreamProvider.future);
+    if (!mounted) return;
+    final usageCount = recurring
+        .where((item) => item.walletId == wallet.id)
+        .length;
+    if (usageCount > 0) {
+      showFormError(AppStrings.walletInUse(usageCount));
+      return;
+    }
+    if (wallet.balance != 0) {
+      final isConfirmed = await showConfirmDialog(
+        context,
+        title: AppStrings.hideWalletTitle,
+        message: AppStrings.hideWalletMessage(formatMoneyVnd(wallet.balance)),
+        confirmLabel: AppStrings.hideWallet,
+      );
+      if (!isConfirmed || !mounted) return;
+    }
+    _save(isArchived: true);
+  }
+
   @override
   Widget build(BuildContext context) {
+    // Giữ stream sống để _hide đọc được ngay cả khi mở thẳng từ Cài đặt.
+    ref.watch(recurringStreamProvider);
     final wallet = _wallet;
     return AppSheet(
       title: wallet == null ? AppStrings.addWallet : AppStrings.editWallet,
@@ -165,8 +193,10 @@ class _WalletSheetState extends ConsumerState<WalletSheet> with SaveFormState {
         onSave: _save,
         secondaryActions: <String, VoidCallback>{
           if (wallet != null)
-            wallet.archived ? AppStrings.restore : AppStrings.hide: () =>
-                _save(isArchived: !wallet.archived),
+            if (wallet.archived)
+              AppStrings.restore: () => _save(isArchived: false)
+            else
+              AppStrings.hide: () => _hide(wallet),
         },
       ),
       children: <Widget>[

@@ -160,7 +160,7 @@ Tiền đã gửi tiết kiệm không bị coi là "chi tiêu", nếu không ng
 \text{Chi được mỗi ngày} = \frac{\text{Dự tính chi tổng} - \text{Đã chi}}{\text{Số ngày còn lại trong tháng}}
 ```
 
-Thẻ "Còn có thể chi" ở Tổng quan = Dự tính chi tổng − Đã chi. Nếu chưa đặt dự tính chi thì dùng Dự tính thu − Đã chi − phần cần gom tiết kiệm của tháng.
+Thẻ "Còn có thể chi" ở Tổng quan = Dự tính chi tổng − Đã chi − Khoản cố định chưa chi của tháng (không nhỏ hơn 0; "Chi được mỗi ngày" cũng tính từ số này). Nếu chưa đặt dự tính chi thì dùng Dự tính thu − Đã chi − phần cần gom tiết kiệm của tháng.
 
 **Công thức mục tiêu tiết kiệm**
 

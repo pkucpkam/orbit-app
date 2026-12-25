@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -7,6 +9,7 @@ import 'package:quy_dao/core/widgets/app_sheet.dart';
 import 'package:quy_dao/core/widgets/feedback.dart';
 import 'package:quy_dao/core/widgets/offline_banner.dart';
 import 'package:quy_dao/data/providers/app_state_providers.dart';
+import 'package:quy_dao/data/repositories/offline_write.dart';
 import 'package:quy_dao/features/recurring/application/recurring_poster.dart';
 import 'package:quy_dao/features/settings/application/reminder_sync.dart';
 import 'package:quy_dao/features/transactions/presentation/transaction_sheet.dart';
@@ -24,6 +27,7 @@ class AppShell extends ConsumerStatefulWidget {
 
 class _AppShellState extends ConsumerState<AppShell> {
   late final AppLifecycleListener _lifecycle;
+  late final StreamSubscription<Object> _writeFailures;
 
   @override
   void initState() {
@@ -31,10 +35,14 @@ class _AppShellState extends ConsumerState<AppShell> {
     _lifecycle = AppLifecycleListener(
       onResume: () => ref.read(todayProvider.notifier).refresh(),
     );
+    _writeFailures = ref.read(lateWriteFailuresProvider).listen((_) {
+      if (mounted) showImportantNotice(context, AppStrings.changeRejected);
+    });
   }
 
   @override
   void dispose() {
+    unawaited(_writeFailures.cancel());
     _lifecycle.dispose();
     super.dispose();
   }
