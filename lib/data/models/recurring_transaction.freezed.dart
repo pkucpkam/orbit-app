@@ -17,7 +17,8 @@ mixin _$RecurringTransaction {
 
  String get id; String get type;// 'income', 'expense'
  int get amount; String get walletId; String get categoryId; String get note; String get frequency;// 'weekly', 'monthly', 'yearly'
- DateTime get startDate; DateTime get nextDate; bool get active; int? get dueDay;
+ DateTime get startDate; DateTime get nextDate; bool get active; int? get dueDay;// 1–31: khoản cố định, chờ người dùng tick thay vì tự ghi
+ bool get isVariableAmount;
 /// Create a copy of RecurringTransaction
 /// with the given fields replaced by the non-null parameter values.
 @JsonKey(includeFromJson: false, includeToJson: false)
@@ -30,16 +31,16 @@ $RecurringTransactionCopyWith<RecurringTransaction> get copyWith => _$RecurringT
 
 @override
 bool operator ==(Object other) {
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is RecurringTransaction&&(identical(other.id, id) || other.id == id)&&(identical(other.type, type) || other.type == type)&&(identical(other.amount, amount) || other.amount == amount)&&(identical(other.walletId, walletId) || other.walletId == walletId)&&(identical(other.categoryId, categoryId) || other.categoryId == categoryId)&&(identical(other.note, note) || other.note == note)&&(identical(other.frequency, frequency) || other.frequency == frequency)&&(identical(other.startDate, startDate) || other.startDate == startDate)&&(identical(other.nextDate, nextDate) || other.nextDate == nextDate)&&(identical(other.active, active) || other.active == active)&&(identical(other.dueDay, dueDay) || other.dueDay == dueDay));
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is RecurringTransaction&&(identical(other.id, id) || other.id == id)&&(identical(other.type, type) || other.type == type)&&(identical(other.amount, amount) || other.amount == amount)&&(identical(other.walletId, walletId) || other.walletId == walletId)&&(identical(other.categoryId, categoryId) || other.categoryId == categoryId)&&(identical(other.note, note) || other.note == note)&&(identical(other.frequency, frequency) || other.frequency == frequency)&&(identical(other.startDate, startDate) || other.startDate == startDate)&&(identical(other.nextDate, nextDate) || other.nextDate == nextDate)&&(identical(other.active, active) || other.active == active)&&(identical(other.dueDay, dueDay) || other.dueDay == dueDay)&&(identical(other.isVariableAmount, isVariableAmount) || other.isVariableAmount == isVariableAmount));
 }
 
 @JsonKey(includeFromJson: false, includeToJson: false)
 @override
-int get hashCode => Object.hash(runtimeType,id,type,amount,walletId,categoryId,note,frequency,startDate,nextDate,active,dueDay);
+int get hashCode => Object.hash(runtimeType,id,type,amount,walletId,categoryId,note,frequency,startDate,nextDate,active,dueDay,isVariableAmount);
 
 @override
 String toString() {
-  return 'RecurringTransaction(id: $id, type: $type, amount: $amount, walletId: $walletId, categoryId: $categoryId, note: $note, frequency: $frequency, startDate: $startDate, nextDate: $nextDate, active: $active, dueDay: $dueDay)';
+  return 'RecurringTransaction(id: $id, type: $type, amount: $amount, walletId: $walletId, categoryId: $categoryId, note: $note, frequency: $frequency, startDate: $startDate, nextDate: $nextDate, active: $active, dueDay: $dueDay, isVariableAmount: $isVariableAmount)';
 }
 
 
@@ -50,7 +51,7 @@ abstract mixin class $RecurringTransactionCopyWith<$Res>  {
   factory $RecurringTransactionCopyWith(RecurringTransaction value, $Res Function(RecurringTransaction) _then) = _$RecurringTransactionCopyWithImpl;
 @useResult
 $Res call({
- String id, String type, int amount, String walletId, String categoryId, String note, String frequency, DateTime startDate, DateTime nextDate, bool active, int? dueDay
+ String id, String type, int amount, String walletId, String categoryId, String note, String frequency, DateTime startDate, DateTime nextDate, bool active, int? dueDay, bool isVariableAmount
 });
 
 
@@ -67,7 +68,7 @@ class _$RecurringTransactionCopyWithImpl<$Res>
 
 /// Create a copy of RecurringTransaction
 /// with the given fields replaced by the non-null parameter values.
-@pragma('vm:prefer-inline') @override $Res call({Object? id = null,Object? type = null,Object? amount = null,Object? walletId = null,Object? categoryId = null,Object? note = null,Object? frequency = null,Object? startDate = null,Object? nextDate = null,Object? active = null,Object? dueDay = freezed,}) {
+@pragma('vm:prefer-inline') @override $Res call({Object? id = null,Object? type = null,Object? amount = null,Object? walletId = null,Object? categoryId = null,Object? note = null,Object? frequency = null,Object? startDate = null,Object? nextDate = null,Object? active = null,Object? dueDay = freezed,Object? isVariableAmount = null,}) {
   return _then(_self.copyWith(
 id: null == id ? _self.id : id // ignore: cast_nullable_to_non_nullable
 as String,type: null == type ? _self.type : type // ignore: cast_nullable_to_non_nullable
@@ -80,7 +81,8 @@ as String,startDate: null == startDate ? _self.startDate : startDate // ignore: 
 as DateTime,nextDate: null == nextDate ? _self.nextDate : nextDate // ignore: cast_nullable_to_non_nullable
 as DateTime,active: null == active ? _self.active : active // ignore: cast_nullable_to_non_nullable
 as bool,dueDay: freezed == dueDay ? _self.dueDay : dueDay // ignore: cast_nullable_to_non_nullable
-as int?,
+as int?,isVariableAmount: null == isVariableAmount ? _self.isVariableAmount : isVariableAmount // ignore: cast_nullable_to_non_nullable
+as bool,
   ));
 }
 
@@ -165,10 +167,10 @@ return $default(_that);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( String id,  String type,  int amount,  String walletId,  String categoryId,  String note,  String frequency,  DateTime startDate,  DateTime nextDate,  bool active,  int? dueDay)?  $default,{required TResult orElse(),}) {final _that = this;
+@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( String id,  String type,  int amount,  String walletId,  String categoryId,  String note,  String frequency,  DateTime startDate,  DateTime nextDate,  bool active,  int? dueDay,  bool isVariableAmount)?  $default,{required TResult orElse(),}) {final _that = this;
 switch (_that) {
 case _RecurringTransaction() when $default != null:
-return $default(_that.id,_that.type,_that.amount,_that.walletId,_that.categoryId,_that.note,_that.frequency,_that.startDate,_that.nextDate,_that.active,_that.dueDay);case _:
+return $default(_that.id,_that.type,_that.amount,_that.walletId,_that.categoryId,_that.note,_that.frequency,_that.startDate,_that.nextDate,_that.active,_that.dueDay,_that.isVariableAmount);case _:
   return orElse();
 
 }
@@ -186,10 +188,10 @@ return $default(_that.id,_that.type,_that.amount,_that.walletId,_that.categoryId
 /// }
 /// ```
 
-@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( String id,  String type,  int amount,  String walletId,  String categoryId,  String note,  String frequency,  DateTime startDate,  DateTime nextDate,  bool active,  int? dueDay)  $default,) {final _that = this;
+@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( String id,  String type,  int amount,  String walletId,  String categoryId,  String note,  String frequency,  DateTime startDate,  DateTime nextDate,  bool active,  int? dueDay,  bool isVariableAmount)  $default,) {final _that = this;
 switch (_that) {
 case _RecurringTransaction():
-return $default(_that.id,_that.type,_that.amount,_that.walletId,_that.categoryId,_that.note,_that.frequency,_that.startDate,_that.nextDate,_that.active,_that.dueDay);case _:
+return $default(_that.id,_that.type,_that.amount,_that.walletId,_that.categoryId,_that.note,_that.frequency,_that.startDate,_that.nextDate,_that.active,_that.dueDay,_that.isVariableAmount);case _:
   throw StateError('Unexpected subclass');
 
 }
@@ -206,10 +208,10 @@ return $default(_that.id,_that.type,_that.amount,_that.walletId,_that.categoryId
 /// }
 /// ```
 
-@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( String id,  String type,  int amount,  String walletId,  String categoryId,  String note,  String frequency,  DateTime startDate,  DateTime nextDate,  bool active,  int? dueDay)?  $default,) {final _that = this;
+@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( String id,  String type,  int amount,  String walletId,  String categoryId,  String note,  String frequency,  DateTime startDate,  DateTime nextDate,  bool active,  int? dueDay,  bool isVariableAmount)?  $default,) {final _that = this;
 switch (_that) {
 case _RecurringTransaction() when $default != null:
-return $default(_that.id,_that.type,_that.amount,_that.walletId,_that.categoryId,_that.note,_that.frequency,_that.startDate,_that.nextDate,_that.active,_that.dueDay);case _:
+return $default(_that.id,_that.type,_that.amount,_that.walletId,_that.categoryId,_that.note,_that.frequency,_that.startDate,_that.nextDate,_that.active,_that.dueDay,_that.isVariableAmount);case _:
   return null;
 
 }
@@ -221,7 +223,7 @@ return $default(_that.id,_that.type,_that.amount,_that.walletId,_that.categoryId
 @JsonSerializable()
 
 class _RecurringTransaction implements RecurringTransaction {
-  const _RecurringTransaction({required this.id, required this.type, required this.amount, required this.walletId, required this.categoryId, this.note = '', required this.frequency, required this.startDate, required this.nextDate, this.active = true, this.dueDay});
+  const _RecurringTransaction({required this.id, required this.type, required this.amount, required this.walletId, required this.categoryId, this.note = '', required this.frequency, required this.startDate, required this.nextDate, this.active = true, this.dueDay, this.isVariableAmount = false});
   factory _RecurringTransaction.fromJson(Map<String, dynamic> json) => _$RecurringTransactionFromJson(json);
 
 @override final  String id;
@@ -237,6 +239,8 @@ class _RecurringTransaction implements RecurringTransaction {
 @override final  DateTime nextDate;
 @override@JsonKey() final  bool active;
 @override final  int? dueDay;
+// 1–31: khoản cố định, chờ người dùng tick thay vì tự ghi
+@override@JsonKey() final  bool isVariableAmount;
 
 /// Create a copy of RecurringTransaction
 /// with the given fields replaced by the non-null parameter values.
@@ -251,16 +255,16 @@ Map<String, dynamic> toJson() {
 
 @override
 bool operator ==(Object other) {
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is _RecurringTransaction&&(identical(other.id, id) || other.id == id)&&(identical(other.type, type) || other.type == type)&&(identical(other.amount, amount) || other.amount == amount)&&(identical(other.walletId, walletId) || other.walletId == walletId)&&(identical(other.categoryId, categoryId) || other.categoryId == categoryId)&&(identical(other.note, note) || other.note == note)&&(identical(other.frequency, frequency) || other.frequency == frequency)&&(identical(other.startDate, startDate) || other.startDate == startDate)&&(identical(other.nextDate, nextDate) || other.nextDate == nextDate)&&(identical(other.active, active) || other.active == active)&&(identical(other.dueDay, dueDay) || other.dueDay == dueDay));
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is _RecurringTransaction&&(identical(other.id, id) || other.id == id)&&(identical(other.type, type) || other.type == type)&&(identical(other.amount, amount) || other.amount == amount)&&(identical(other.walletId, walletId) || other.walletId == walletId)&&(identical(other.categoryId, categoryId) || other.categoryId == categoryId)&&(identical(other.note, note) || other.note == note)&&(identical(other.frequency, frequency) || other.frequency == frequency)&&(identical(other.startDate, startDate) || other.startDate == startDate)&&(identical(other.nextDate, nextDate) || other.nextDate == nextDate)&&(identical(other.active, active) || other.active == active)&&(identical(other.dueDay, dueDay) || other.dueDay == dueDay)&&(identical(other.isVariableAmount, isVariableAmount) || other.isVariableAmount == isVariableAmount));
 }
 
 @JsonKey(includeFromJson: false, includeToJson: false)
 @override
-int get hashCode => Object.hash(runtimeType,id,type,amount,walletId,categoryId,note,frequency,startDate,nextDate,active,dueDay);
+int get hashCode => Object.hash(runtimeType,id,type,amount,walletId,categoryId,note,frequency,startDate,nextDate,active,dueDay,isVariableAmount);
 
 @override
 String toString() {
-  return 'RecurringTransaction(id: $id, type: $type, amount: $amount, walletId: $walletId, categoryId: $categoryId, note: $note, frequency: $frequency, startDate: $startDate, nextDate: $nextDate, active: $active, dueDay: $dueDay)';
+  return 'RecurringTransaction(id: $id, type: $type, amount: $amount, walletId: $walletId, categoryId: $categoryId, note: $note, frequency: $frequency, startDate: $startDate, nextDate: $nextDate, active: $active, dueDay: $dueDay, isVariableAmount: $isVariableAmount)';
 }
 
 
@@ -271,7 +275,7 @@ abstract mixin class _$RecurringTransactionCopyWith<$Res> implements $RecurringT
   factory _$RecurringTransactionCopyWith(_RecurringTransaction value, $Res Function(_RecurringTransaction) _then) = __$RecurringTransactionCopyWithImpl;
 @override @useResult
 $Res call({
- String id, String type, int amount, String walletId, String categoryId, String note, String frequency, DateTime startDate, DateTime nextDate, bool active, int? dueDay
+ String id, String type, int amount, String walletId, String categoryId, String note, String frequency, DateTime startDate, DateTime nextDate, bool active, int? dueDay, bool isVariableAmount
 });
 
 
@@ -288,7 +292,7 @@ class __$RecurringTransactionCopyWithImpl<$Res>
 
 /// Create a copy of RecurringTransaction
 /// with the given fields replaced by the non-null parameter values.
-@override @pragma('vm:prefer-inline') $Res call({Object? id = null,Object? type = null,Object? amount = null,Object? walletId = null,Object? categoryId = null,Object? note = null,Object? frequency = null,Object? startDate = null,Object? nextDate = null,Object? active = null,Object? dueDay = freezed,}) {
+@override @pragma('vm:prefer-inline') $Res call({Object? id = null,Object? type = null,Object? amount = null,Object? walletId = null,Object? categoryId = null,Object? note = null,Object? frequency = null,Object? startDate = null,Object? nextDate = null,Object? active = null,Object? dueDay = freezed,Object? isVariableAmount = null,}) {
   return _then(_RecurringTransaction(
 id: null == id ? _self.id : id // ignore: cast_nullable_to_non_nullable
 as String,type: null == type ? _self.type : type // ignore: cast_nullable_to_non_nullable
@@ -301,7 +305,8 @@ as String,startDate: null == startDate ? _self.startDate : startDate // ignore: 
 as DateTime,nextDate: null == nextDate ? _self.nextDate : nextDate // ignore: cast_nullable_to_non_nullable
 as DateTime,active: null == active ? _self.active : active // ignore: cast_nullable_to_non_nullable
 as bool,dueDay: freezed == dueDay ? _self.dueDay : dueDay // ignore: cast_nullable_to_non_nullable
-as int?,
+as int?,isVariableAmount: null == isVariableAmount ? _self.isVariableAmount : isVariableAmount // ignore: cast_nullable_to_non_nullable
+as bool,
   ));
 }
 

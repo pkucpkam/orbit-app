@@ -614,7 +614,7 @@ abstract final class AppStrings {
   static String paidOn(String date) => 'Đã chi $date';
 
   // Minh họa và cẩm nang trong màn Hướng dẫn
-  static const String guidePreviewDaily = 'Chi ₫ược mỗi ngày: 250.000 ₫';
+  static const String guidePreviewDaily = 'Chi được mỗi ngày: 250.000 ₫';
   static const String guidePreviewQuickAdd = 'Thêm trong 5 giây';
   static const String guidePreviewFood = 'Ăn uống';
   static const String guidePreviewTransport = 'Di chuyển';
@@ -627,7 +627,7 @@ abstract final class AppStrings {
   static const String handbook4Title = 'Tích lũy & 4 Cột mốc Quỹ đạo';
   static const String handbook5Title = 'Báo cáo & Xu hướng chi tiêu';
   static const String handbook1Body =
-      'Vòng quỹ đạo đối chiếu thời gian đã trôi qua với tiến độ chi tiêu thực tế. Bạn luôn biết được số tiền chi tiêu an toàn cho mỗi ngày còn lại.';
+      'Vòng quỹ đạo đối chiếu thời gian đã trôi qua với tiến độ chi tiêu thực tế. Số còn có thể chi đã trừ sẵn các khoản cố định bạn chưa trả.';
   static const String handbook2Body =
       'Phân loại nguồn tiền rõ ràng giữa Tiền mặt, Ngân hàng, Ví điện tử. Số dư ví, tổng tháng và mục tiêu được cập nhật cùng lúc nên luôn khớp nhau.';
   static const String handbook3Body =
@@ -636,6 +636,16 @@ abstract final class AppStrings {
       'Theo dõi hành trình hoàn thành mục tiêu tài chính tại các mốc 25%, 50%, 75% và 100%. Ứng dụng tự tính số tiền cần tích lũy mỗi tháng.';
   static const String handbook5Body =
       'Trực quan hóa tỷ trọng các danh mục chi nhiều nhất và dòng tiền thuần theo chu kỳ Tháng, Quý, Năm để tối ưu tài chính cá nhân.';
+
+  static const String handbook6Title = 'Khoản cố định & Giao dịch định kỳ';
+  static const String handbook6Body =
+      'Khoản chi cố định: liệt kê tiền nhà, điện, mạng rồi tick khi đã trả để trừ tiền ví. Giao dịch định kỳ: ứng dụng tự ghi khi đến ngày, hợp với lương hoặc gói thuê bao. Mỗi khoản chỉ nên tạo ở một nơi.';
+  static const String handbook7Title = 'Nhắc nhở đúng lúc';
+  static const String handbook7Body =
+      'Buổi tối được nhắc nếu hôm đó chưa ghi gì, và được nhắc trước một ngày khi khoản cố định sắp đến hạn. Đổi giờ hoặc tắt trong Cài đặt.';
+  static const String handbook8Title = 'Bảo mật & Dữ liệu của bạn';
+  static const String handbook8Body =
+      'Khóa ứng dụng bằng vân tay hoặc khuôn mặt để che số dư, kể cả ở màn hình đa nhiệm. Xuất CSV để mở bằng Excel, hoặc xóa tài khoản cùng toàn bộ dữ liệu khi cần.';
 
   // Câu động lực và tổng kết tháng
   static const String moodJustStarted =
@@ -676,4 +686,20 @@ abstract final class AppStrings {
       'Ẩn ví thì $amount không còn tính vào tổng số dư. Bạn có thể chuyển tiền sang ví khác trước.';
   static String walletInUse(int count) =>
       '$count khoản cố định hoặc định kỳ đang dùng ví này. Hãy đổi ví cho các khoản đó trước.';
+
+  // Nhắc hạn và số tiền thay đổi của khoản cố định
+  static const String fixedChannelName = 'Khoản cố định đến hạn';
+  static const String fixedChannelDescription =
+      'Nhắc trước một ngày khi khoản cố định sắp đến hạn';
+  static const String fixedReminder = 'Nhắc khoản cố định';
+  static const String fixedReminderHint = '9 giờ sáng hôm trước ngày đến hạn';
+  static const String fixedReminderTitle = 'Khoản cố định sắp đến hạn';
+  static String fixedReminderBody(String names, {required bool isDueToday}) =>
+      isDueToday ? 'Hạn hôm nay: $names' : 'Hạn ngày mai: $names';
+  static const String variableAmount = 'Số tiền thay đổi mỗi tháng';
+  static const String variableAmountHint =
+      'Hỏi số thực trả khi tick, hợp với tiền điện, nước';
+  static const String actualPaidAmount = 'Số tiền thực trả';
+  static const String confirmPaid = 'Đã chi';
+  static String approximately(String amount) => '~$amount';
 }

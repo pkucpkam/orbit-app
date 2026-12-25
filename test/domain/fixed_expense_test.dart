@@ -2,7 +2,9 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:quy_dao/data/models/recurring_transaction.dart';
 import 'package:quy_dao/data/models/transaction.dart';
 import 'package:quy_dao/features/recurring/domain/fixed_expense.dart';
+import 'package:quy_dao/features/recurring/domain/fixed_expense_reminder.dart';
 import 'package:quy_dao/features/recurring/domain/recurring_schedule.dart';
+import 'package:quy_dao/features/settings/application/reminder_sync.dart';
 
 RecurringTransaction _expense(String id, {int? dueDay, int amount = 1000}) =>
     RecurringTransaction(
@@ -83,5 +85,56 @@ void main() {
     );
     expect(payment.date, DateTime(2026, 10, 5));
     expect(payment.monthKey, '2026-10');
+  });
+
+  group('Nhắc hạn', () {
+    List<FixedExpenseReminder> remindersAt(DateTime now) =>
+        fixedExpenseReminders(
+          _items(<RecurringTransaction>[
+            _expense('rent', dueDay: 5),
+            _expense('net', dueDay: 5),
+            _expense('power', dueDay: 20),
+          ]),
+          now,
+        );
+
+    test('Gộp khoản cùng hạn, nhắc 9 giờ hôm trước', () {
+      final reminders = remindersAt(DateTime(2026, 10, 1));
+      expect(reminders.map((r) => r.time), <DateTime>[
+        DateTime(2026, 10, 4, 9),
+        DateTime(2026, 10, 19, 9),
+      ]);
+      expect(reminders.first.items, hasLength(2));
+      expect(reminders.first.isDueToday, isFalse);
+    });
+
+    test('Lỡ hôm trước thì nhắc đúng ngày, quá hạn thì thôi', () {
+      final sameDay = remindersAt(DateTime(2026, 10, 4, 20)).first;
+      expect(sameDay.time, DateTime(2026, 10, 5, 9));
+      expect(sameDay.isDueToday, isTrue);
+      expect(remindersAt(DateTime(2026, 10, 5, 10)), hasLength(1));
+    });
+  });
+
+  group('Nhắc ghi chép hằng ngày', () {
+    List<DateTime> times({required int nowHour, required bool isLogged}) =>
+        dailyReminderTimes(
+          now: DateTime(2026, 12, 25, nowHour),
+          hour: 21,
+          minute: 0,
+          isTodayLogged: isLogged,
+        );
+
+    test('Chưa ghi thì nhắc từ hôm nay', () {
+      final result = times(nowHour: 10, isLogged: false);
+      expect(result.first, DateTime(2026, 12, 25, 21));
+      expect(result.last, DateTime(2027, 1, 7, 21));
+    });
+
+    test('Đã ghi hoặc đã qua giờ thì bắt đầu từ ngày mai', () {
+      final tomorrow = DateTime(2026, 12, 26, 21);
+      expect(times(nowHour: 10, isLogged: true).first, tomorrow);
+      expect(times(nowHour: 22, isLogged: false).first, tomorrow);
+    });
   });
 }

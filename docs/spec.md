@@ -113,7 +113,7 @@ MVP gồm 18 chức năng (4 chức năng còn lại để v1.1), mỗi cái có
 | TXN-3 | Chuyển giữa ví | MVP | Không tính vào thu hay chi; tổng số dư các ví không đổi |
 | TXN-4 | Tìm, lọc, phân trang | MVP | Lọc kết hợp được nhiều điều kiện; cuộn mượt với 5.000 giao dịch |
 | TXN-5 | Giao dịch định kỳ (lương, tiền nhà, gói thuê bao) | v1.1 | Tự sinh giao dịch đúng ngày khi mở app, không sinh trùng |
-| TXN-6 | Khoản chi cố định hằng tháng | v1.1 | Liệt kê khoản và hạn trong tháng; tick thì tạo giao dịch chi và trừ ví, bỏ tick thì hoàn lại; sang tháng mới tự về chưa chi |
+| TXN-6 | Khoản chi cố định hằng tháng | v1.1 | Liệt kê khoản và hạn trong tháng; tick thì tạo giao dịch chi và trừ ví, bỏ tick thì hoàn lại; khoản thay đổi thì hỏi số thực trả; nhắc 9 giờ sáng hôm trước hạn; sang tháng mới tự về chưa chi |
 | BUD-1 | Dự tính chi theo danh mục từng tháng | MVP | Đặt, sửa được; có `Sao chép từ tháng trước` |
 | BUD-2 | Dự tính thu từng tháng (lương, thu nhập thêm) | MVP | Có dự tính thu tổng và theo nguồn thu |
 | BUD-3 | So sánh dự tính vs thực tế | MVP | Hiện dự tính, thực tế, chênh lệch, phần trăm; cập nhật ngay khi có giao dịch mới |
@@ -125,8 +125,8 @@ MVP gồm 18 chức năng (4 chức năng còn lại để v1.1), mỗi cái có
 | SAV-5 | Tự gom phần dư cuối tháng vào mục tiêu | v1.1 | Chỉ gợi ý, người dùng bấm xác nhận mới tạo giao dịch |
 | MOT-1 | Streak ghi chép + "ngày không chi" | MVP | Streak tăng khi có ghi chép hoặc bấm "hôm nay không chi"; hoạt động cả khi offline |
 | RPT-1 | Báo cáo tháng | MVP | Donut, đường thu chi, cột dự tính vs thực tế khớp với danh sách giao dịch |
-| NOT-1 | Nhắc ghi chép hằng ngày | MVP | Thông báo cục bộ, giờ mặc định 21:00, tắt hoặc đổi giờ trong Cài đặt |
-| SEC-1 | Khóa app bằng vân tay / Face ID | v1.1 | Mở lại app sau nền hơn 1 phút thì hỏi xác thực |
+| NOT-1 | Nhắc ghi chép hằng ngày | MVP | Thông báo cục bộ, giờ mặc định 21:00, tắt hoặc đổi giờ trong Cài đặt; ngày đã ghi chép thì không nhắc; lịch đặt sẵn 14 ngày và nối dài mỗi lần mở app |
+| SEC-1 | Khóa app bằng vân tay / Face ID | v1.1 | Mở lại app sau nền hơn 1 phút thì hỏi xác thực; bật khóa thì che nội dung ở màn hình đa nhiệm |
 | DATA-1 | Xuất CSV, xóa tài khoản | v1.1 | Xuất đủ giao dịch của khoảng thời gian chọn; xóa tài khoản xóa hết dữ liệu trên Firestore |
 
 ## 5. Logic nghiệp vụ
@@ -208,7 +208,7 @@ users/{uid}                         hồ sơ + cài đặt
 | `budgets` | `monthKey`, `categoryId`, `type`, `plannedAmount` | Doc id `2026-10_{categoryId}` nên sửa là ghi đè, không tạo trùng |
 | `monthSummaries` | `totalIncome`, `totalExpense`, `totalSaved`, `byCategory` (map `categoryId` → số tiền), `loggedDays` (mảng ngày có ghi chép), `updatedAt` | Doc id = `monthKey` |
 | `goals` | `name`, `targetAmount`, `savedAmount`, `startDate`, `targetDate`, `icon`, `colorToken`, `status` (`active` / `completed` / `archived`), `milestonesReached` (mảng 25, 50...), `completedAt?` | `savedAmount` là số tổng hợp từ giao dịch `saving`, cộng số đã có sẵn nhập lúc tạo |
-| `recurring` | `type` (`income` / `expense`), `amount`, `walletId`, `categoryId`, `note`, `frequency` (`weekly` / `monthly` / `yearly`), `startDate`, `nextDate`, `active`, `dueDay?` | Giao dịch sinh ra có id `{recurringId}_{YYYY-MM-DD}` để không trùng. Có `dueDay` (1–31) là khoản cố định: không tự ghi, trạng thái đã chi suy ra từ giao dịch của tháng có cùng `recurringId` |
+| `recurring` | `type` (`income` / `expense`), `amount`, `walletId`, `categoryId`, `note`, `frequency` (`weekly` / `monthly` / `yearly`), `startDate`, `nextDate`, `active`, `dueDay?`, `isVariableAmount?` | Giao dịch sinh ra có id `{recurringId}_{YYYY-MM-DD}` để không trùng. Có `dueDay` (1–31) là khoản cố định: không tự ghi, trạng thái đã chi suy ra từ giao dịch của tháng có cùng `recurringId`. `isVariableAmount: true` thì hỏi số thực trả khi tick |
 | `stats/streak` | `currentStreak`, `longestStreak`, `lastLogDate` | Chỉ để cache, tính lại được từ `loggedDays` |
 
 **Ví dụ document giao dịch gửi tiết kiệm**

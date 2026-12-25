@@ -117,6 +117,8 @@ Tiến độ phát triển được chia theo 5 giai đoạn roadmap chính quy 
   - *Xong khi:* Khóa khi mở app và sau hơn 1 phút ở nền. Còn cần thử trên thiết bị thật (mục 5.4).
 - [x] **6.10. Khoản chi cố định (TXN-6)**
   - *Xong khi:* Tick trên Tổng quan hoặc màn riêng thì trừ ví đúng một lần, bỏ tick thì hoàn lại, mỗi tháng một danh sách mới.
+- [x] **6.11. Nhắc nhở, riêng tư & font**
+  - *Xong khi:* Nhắc hạn khoản cố định; không nhắc ngày đã ghi; che đa nhiệm khi bật khóa; cẩm nang có tính năng mới; đóng gói Plus Jakarta Sans.
 - [ ] **6.7. Deploy rules mới**
   - *Xong khi:* `firestore.rules` (thêm `isWithdrawal`, chặn ghi trùng định kỳ) đã được deploy lên project dev và prod.
 - [ ] **6.8. Chuẩn bị phát hành**

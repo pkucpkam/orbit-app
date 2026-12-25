@@ -20,6 +20,7 @@ _RecurringTransaction _$RecurringTransactionFromJson(
   nextDate: DateTime.parse(json['nextDate'] as String),
   active: json['active'] as bool? ?? true,
   dueDay: (json['dueDay'] as num?)?.toInt(),
+  isVariableAmount: json['isVariableAmount'] as bool? ?? false,
 );
 
 Map<String, dynamic> _$RecurringTransactionToJson(
@@ -36,4 +37,5 @@ Map<String, dynamic> _$RecurringTransactionToJson(
   'nextDate': instance.nextDate.toIso8601String(),
   'active': instance.active,
   'dueDay': instance.dueDay,
+  'isVariableAmount': instance.isVariableAmount,
 };

@@ -1,8 +1,10 @@
 import 'dart:async';
 
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:quy_dao/core/services/biometric_service.dart';
+import 'package:quy_dao/core/services/screen_privacy_service.dart';
 import 'package:quy_dao/core/strings/app_strings.dart';
 import 'package:quy_dao/core/theme/app_text_styles.dart';
 import 'package:quy_dao/core/theme/app_tokens.dart';
@@ -29,10 +31,25 @@ class _AppLockGateState extends ConsumerState<AppLockGate> {
   bool _isAuthenticating = false;
   DateTime? _hiddenAt;
 
+  /// iOS chụp ảnh thu nhỏ ngay sau khi app mất tiêu điểm, nên phải phủ lớp che
+  /// từ lúc đó. Android đã có [ScreenPrivacyService] lo.
+  bool _isCovered = false;
+
   @override
   void initState() {
     super.initState();
-    _lifecycle = AppLifecycleListener(onHide: _onHide, onShow: _onShow);
+    _lifecycle = AppLifecycleListener(
+      onHide: _onHide,
+      onShow: _onShow,
+      onInactive: () => _setCovered(true),
+      onResume: () => _setCovered(false),
+    );
+    ref.listenManual(
+      appLockProvider,
+      (_, isEnabled) =>
+          ref.read(screenPrivacyServiceProvider).setContentHidden(isEnabled),
+      fireImmediately: true,
+    );
     if (_isLocked) {
       WidgetsBinding.instance.addPostFrameCallback((_) => _unlock());
     }
@@ -42,6 +59,14 @@ class _AppLockGateState extends ConsumerState<AppLockGate> {
   void dispose() {
     _lifecycle.dispose();
     super.dispose();
+  }
+
+  void _setCovered(bool isInactive) {
+    final isCovered =
+        isInactive &&
+        defaultTargetPlatform == TargetPlatform.iOS &&
+        ref.read(appLockProvider);
+    if (isCovered != _isCovered) setState(() => _isCovered = isCovered);
   }
 
   void _onHide() => _hiddenAt ??= DateTime.now();
@@ -72,7 +97,12 @@ class _AppLockGateState extends ConsumerState<AppLockGate> {
           excluding: _isLocked,
           child: ExcludeFocus(excluding: _isLocked, child: widget.child),
         ),
-        if (_isLocked) Positioned.fill(child: _LockScreen(onUnlock: _unlock)),
+        if (_isLocked)
+          Positioned.fill(child: _LockScreen(onUnlock: _unlock))
+        else if (_isCovered)
+          const Positioned.fill(
+            child: ColoredBox(color: AppTokens.canvasCream),
+          ),
       ],
     );
   }

@@ -8,6 +8,7 @@ class AppPreferences {
   AppPreferences([this._storage]);
 
   static const String _appLockKey = 'app_lock_enabled';
+  static const String _fixedReminderKey = 'fixed_reminder_enabled';
 
   final SharedPreferences? _storage;
   final Map<String, Object> _memory = <String, Object>{};
@@ -16,6 +17,11 @@ class AppPreferences {
 
   Future<void> setAppLockEnabled(bool isEnabled) =>
       _write(_appLockKey, isEnabled);
+
+  bool get isFixedReminderEnabled => _read<bool>(_fixedReminderKey) ?? true;
+
+  Future<void> setFixedReminderEnabled(bool isEnabled) =>
+      _write(_fixedReminderKey, isEnabled);
 
   String? lastWalletId(String uid) => _read<String>('last_wallet_$uid');
 

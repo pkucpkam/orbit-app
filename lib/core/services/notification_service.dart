@@ -6,18 +6,34 @@ import 'package:quy_dao/core/strings/app_strings.dart';
 import 'package:timezone/data/latest_all.dart' as tz;
 import 'package:timezone/timezone.dart' as tz;
 
-/// Dịch vụ thông báo cục bộ: nhắc ghi chép (NOT-1) và cảnh báo ngân sách
-/// (BUD-4). Lỗi được ghi log chứ không ném ra vì thông báo chỉ là phần phụ.
+/// Một thông báo hẹn giờ theo giờ Việt Nam.
+typedef LocalReminder = ({DateTime time, String title, String body});
+
+/// Nhóm lời nhắc. Mỗi nhóm giữ một dải id riêng để đặt lại lịch của nhóm này
+/// không đụng nhóm kia. Tổng số phải dưới 64, giới hạn của iOS.
+enum ReminderKind {
+  daily(baseId: 2100, maxCount: 14),
+  fixedExpense(baseId: 2200, maxCount: 30);
+
+  const ReminderKind({required this.baseId, required this.maxCount});
+
+  final int baseId;
+  final int maxCount;
+}
+
+/// Dịch vụ thông báo cục bộ: nhắc ghi chép (NOT-1), nhắc hạn khoản cố
+/// định (TXN-6) và cảnh báo ngân sách (BUD-4). Lỗi được ghi log chứ không ném ra vì thông báo chỉ là phần phụ.
 abstract interface class NotificationService {
   Future<void> initialize();
 
   /// Xin quyền hiển thị thông báo. Android 13+ và iOS mặc định là tắt.
   Future<bool> requestPermission();
 
-  /// Lên lịch nhắc hằng ngày, thay thế lịch cũ nếu có.
-  Future<void> scheduleDailyReminder({required int hour, required int minute});
-
-  Future<void> cancelDailyReminder();
+  /// Thay toàn bộ lịch của [kind] bằng [reminders]; danh sách rỗng là tắt.
+  Future<void> replaceReminders(
+    ReminderKind kind,
+    List<LocalReminder> reminders,
+  );
 
   Future<void> showBudgetAlert({
     required String categoryName,
@@ -31,13 +47,23 @@ class LocalNotificationService implements NotificationService {
 
   static const String _timeZone = 'Asia/Ho_Chi_Minh';
   static const String _androidIcon = '@mipmap/ic_launcher';
-  static const int _dailyReminderId = 2100;
 
   static const NotificationDetails _dailyDetails = NotificationDetails(
     android: AndroidNotificationDetails(
       'orbit_daily_channel',
       AppStrings.dailyChannelName,
       channelDescription: AppStrings.dailyChannelDescription,
+      importance: Importance.high,
+      priority: Priority.high,
+    ),
+    iOS: DarwinNotificationDetails(),
+  );
+
+  static const NotificationDetails _fixedExpenseDetails = NotificationDetails(
+    android: AndroidNotificationDetails(
+      'orbit_fixed_expense_channel',
+      AppStrings.fixedChannelName,
+      channelDescription: AppStrings.fixedChannelDescription,
       importance: Importance.high,
       priority: Priority.high,
     ),
@@ -57,6 +83,10 @@ class LocalNotificationService implements NotificationService {
 
   final FlutterLocalNotificationsPlugin _plugin;
   Future<void>? _initialization;
+
+  /// Các lần đặt lịch chạy nối tiếp, nếu không lượt cũ chạy chậm có thể ghi đè
+  /// lịch mới hơn.
+  Future<void> _scheduling = Future<void>.value();
 
   @override
   Future<void> initialize() =>
@@ -104,25 +134,38 @@ class LocalNotificationService implements NotificationService {
   }
 
   @override
-  Future<void> scheduleDailyReminder({
-    required int hour,
-    required int minute,
-  }) => _guard(() async {
-    await initialize();
-    await _plugin.zonedSchedule(
-      id: _dailyReminderId,
-      title: AppStrings.dailyReminderTitle,
-      body: AppStrings.dailyReminderBody,
-      scheduledDate: _nextTimeAt(hour, minute),
-      notificationDetails: _dailyDetails,
-      androidScheduleMode: AndroidScheduleMode.inexactAllowWhileIdle,
-      matchDateTimeComponents: DateTimeComponents.time,
-    );
-  });
+  Future<void> replaceReminders(
+    ReminderKind kind,
+    List<LocalReminder> reminders,
+  ) => _scheduling = _scheduling.then(
+    (_) => _guard(() => _replaceReminders(kind, reminders)),
+  );
 
-  @override
-  Future<void> cancelDailyReminder() =>
-      _guard(() => _plugin.cancel(id: _dailyReminderId));
+  Future<void> _replaceReminders(
+    ReminderKind kind,
+    List<LocalReminder> reminders,
+  ) async {
+    await initialize();
+    for (var index = 0; index < kind.maxCount; index++) {
+      await _plugin.cancel(id: kind.baseId + index);
+    }
+    final now = tz.TZDateTime.now(tz.local);
+    for (final (index, reminder) in reminders.take(kind.maxCount).indexed) {
+      final time = _toLocalZone(reminder.time);
+      if (!time.isAfter(now)) continue;
+      await _plugin.zonedSchedule(
+        id: kind.baseId + index,
+        title: reminder.title,
+        body: reminder.body,
+        scheduledDate: time,
+        notificationDetails: switch (kind) {
+          ReminderKind.daily => _dailyDetails,
+          ReminderKind.fixedExpense => _fixedExpenseDetails,
+        },
+        androidScheduleMode: AndroidScheduleMode.inexactAllowWhileIdle,
+      );
+    }
+  }
 
   @override
   Future<void> showBudgetAlert({
@@ -141,18 +184,14 @@ class LocalNotificationService implements NotificationService {
     );
   });
 
-  static tz.TZDateTime _nextTimeAt(int hour, int minute) {
-    final now = tz.TZDateTime.now(tz.local);
-    final today = tz.TZDateTime(
-      tz.local,
-      now.year,
-      now.month,
-      now.day,
-      hour,
-      minute,
-    );
-    return today.isAfter(now) ? today : today.add(const Duration(days: 1));
-  }
+  static tz.TZDateTime _toLocalZone(DateTime time) => tz.TZDateTime(
+    tz.local,
+    time.year,
+    time.month,
+    time.day,
+    time.hour,
+    time.minute,
+  );
 
   static Future<void> _guard(Future<void> Function() action) async {
     try {

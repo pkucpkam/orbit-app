@@ -53,7 +53,7 @@ int unpaidTotal(Iterable<FixedExpenseItem> items) => items
 
 /// Giao dịch chi tạo ra khi tick [item].
 ///
-/// Ghi vào thời điểm [now]; nếu đang tick bù cho tháng khác thì ghi vào ngày
+/// [amount] là số thực trả nếu khác mức dự kiến. Ghi vào thời điểm [now]; nếu đang tick bù cho tháng khác thì ghi vào ngày
 /// đến hạn để tiền được tính đúng tháng đó. Id cố định theo kỳ để không trừ
 /// tiền hai lần (ADR-0004).
 Transaction paymentFor(
@@ -61,13 +61,14 @@ Transaction paymentFor(
   required String monthKey,
   required int monthStartDay,
   required DateTime now,
+  int? amount,
 }) {
   final (:expense, :dueDate, payment: _) = item;
   final isCurrentCycle = monthKeyFor(now, monthStartDay) == monthKey;
   return Transaction(
     id: '${expense.id}_${dayKeyFor(dueDate)}',
     type: expense.type,
-    amount: expense.amount,
+    amount: amount ?? expense.amount,
     walletId: expense.walletId,
     categoryId: expense.categoryId,
     note: expense.note,

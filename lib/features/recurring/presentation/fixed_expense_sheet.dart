@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:quy_dao/core/strings/app_strings.dart';
+import 'package:quy_dao/core/theme/app_text_styles.dart';
 import 'package:quy_dao/core/utils/money_format.dart';
 import 'package:quy_dao/core/utils/month_key.dart';
 import 'package:quy_dao/core/widgets/app_sheet.dart';
@@ -32,6 +33,7 @@ class _FixedExpenseSheetState extends ConsumerState<FixedExpenseSheet>
   late final RecurringTransaction? _original = widget.expense;
   late String? _categoryId = _original?.categoryId;
   late String? _walletId = _original?.walletId;
+  late bool _isVariableAmount = _original?.isVariableAmount ?? false;
   late int _dueDay = _original?.dueDay ?? ref.read(todayProvider).day;
   late final TextEditingController _nameController = TextEditingController(
     text: _original?.note,
@@ -82,6 +84,7 @@ class _FixedExpenseSheetState extends ConsumerState<FixedExpenseSheet>
               startDate: startDate,
               nextDate: startDate,
               dueDay: _dueDay,
+              isVariableAmount: _isVariableAmount,
             ),
           ),
     );
@@ -129,6 +132,20 @@ class _FixedExpenseSheetState extends ConsumerState<FixedExpenseSheet>
         ),
         const FieldLabel(AppStrings.amount),
         MoneyField(controller: _amountController),
+        SwitchListTile(
+          contentPadding: EdgeInsets.zero,
+          value: _isVariableAmount,
+          onChanged: (isVariable) =>
+              setState(() => _isVariableAmount = isVariable),
+          title: const Text(
+            AppStrings.variableAmount,
+            style: AppTextStyles.itemTitle,
+          ),
+          subtitle: const Text(
+            AppStrings.variableAmountHint,
+            style: AppTextStyles.caption,
+          ),
+        ),
         const FieldLabel(AppStrings.dueDay),
         PickerField(text: AppStrings.dayOfMonth(_dueDay), onTap: _pickDueDay),
         const FieldLabel(AppStrings.category),

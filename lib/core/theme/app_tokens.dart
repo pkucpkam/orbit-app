@@ -103,9 +103,9 @@ abstract final class AppTokens {
   // Typography (DESIGN.md Section 3)
   // ---------------------------------------------------------------------------
 
-  static const String fontFamilyPrimary = 'MarkForMC';
+  /// Thay cho MarkForMC (độc quyền) và Sofia Sans (thiếu chữ tiếng Việt).
+  static const String fontFamilyPrimary = 'Plus Jakarta Sans';
   static const List<String> fontFamilyFallbacks = <String>[
-    'Sofia Sans',
     'Arial',
     'sans-serif',
   ];

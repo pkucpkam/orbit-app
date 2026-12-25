@@ -110,6 +110,7 @@ class FirestoreRecurringRepository implements RecurringRepository {
         'nextDate': Timestamp.fromDate(recurring.nextDate),
         'active': recurring.active,
         'dueDay': ?recurring.dueDay,
+        if (recurring.isVariableAmount) 'isVariableAmount': true,
       };
 }
 

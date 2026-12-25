@@ -3,7 +3,13 @@ import 'package:quy_dao/core/theme/app_tokens.dart';
 
 /// Các kiểu chữ dùng lại trong toàn app. Phông chữ lấy từ `ThemeData`.
 abstract final class AppTextStyles {
+  /// Chữ số đều bề rộng để các cột tiền thẳng hàng.
+  static const List<FontFeature> _tabularFigures = <FontFeature>[
+    FontFeature.tabularFigures(),
+  ];
+
   static const TextStyle screenTitle = TextStyle(
+    fontFeatures: _tabularFigures,
     fontSize: 26.0,
     height: 1.2,
     fontWeight: AppTokens.weightMedium,
@@ -26,12 +32,14 @@ abstract final class AppTextStyles {
   );
 
   static const TextStyle itemTitle = TextStyle(
+    fontFeatures: _tabularFigures,
     fontSize: 15.0,
     fontWeight: AppTokens.weightMedium,
     color: AppTokens.inkBlack,
   );
 
   static const TextStyle body = TextStyle(
+    fontFeatures: _tabularFigures,
     fontSize: 14.0,
     height: 1.45,
     color: AppTokens.charcoal,
@@ -44,6 +52,7 @@ abstract final class AppTextStyles {
   );
 
   static const TextStyle caption = TextStyle(
+    fontFeatures: _tabularFigures,
     fontSize: 12.0,
     height: 1.35,
     color: AppTokens.slateGray,

@@ -10,12 +10,13 @@ import 'package:quy_dao/core/widgets/feedback.dart';
 import 'package:quy_dao/core/widgets/offline_banner.dart';
 import 'package:quy_dao/data/providers/app_state_providers.dart';
 import 'package:quy_dao/data/repositories/offline_write.dart';
+import 'package:quy_dao/features/recurring/application/fixed_expense_reminder_sync.dart';
 import 'package:quy_dao/features/recurring/application/recurring_poster.dart';
 import 'package:quy_dao/features/settings/application/reminder_sync.dart';
 import 'package:quy_dao/features/transactions/presentation/transaction_sheet.dart';
 
 /// Khung bốn tab với nút ghi nhanh ở giữa. Cũng là nơi chạy các việc nền chỉ
-/// cần khi đã đăng nhập: nhắc hằng ngày và giao dịch định kỳ.
+/// cần khi đã đăng nhập: lịch nhắc và giao dịch định kỳ.
 class AppShell extends ConsumerStatefulWidget {
   const AppShell({super.key, required this.navigationShell});
 
@@ -56,6 +57,7 @@ class _AppShellState extends ConsumerState<AppShell> {
   Widget build(BuildContext context) {
     ref
       ..listen(reminderSyncProvider, (_, _) {})
+      ..listen(fixedExpenseReminderSyncProvider, (_, _) {})
       ..listen(recurringPostingProvider, (_, next) {
         final posted = next.value ?? 0;
         if (!next.isLoading && posted > 0) {
@@ -174,18 +176,21 @@ class _TabButton extends StatelessWidget {
               color: isSelected ? AppTokens.signalOrange : AppTokens.slateGray,
             ),
             const SizedBox(height: AppTokens.space4),
-            Text(
-              tab.label,
-              maxLines: 1,
-              textScaler: MediaQuery.textScalerOf(
-                context,
-              ).clamp(maxScaleFactor: 1.2),
-              style: TextStyle(
-                fontSize: 11.5,
-                fontWeight: isSelected
-                    ? AppTokens.weightBold
-                    : AppTokens.weightRegular,
-                color: isSelected ? AppTokens.inkBlack : AppTokens.slateGray,
+            FittedBox(
+              fit: BoxFit.scaleDown,
+              child: Text(
+                tab.label,
+                maxLines: 1,
+                textScaler: MediaQuery.textScalerOf(
+                  context,
+                ).clamp(maxScaleFactor: 1.2),
+                style: TextStyle(
+                  fontSize: 11.5,
+                  fontWeight: isSelected
+                      ? AppTokens.weightBold
+                      : AppTokens.weightRegular,
+                  color: isSelected ? AppTokens.inkBlack : AppTokens.slateGray,
+                ),
               ),
             ),
           ],

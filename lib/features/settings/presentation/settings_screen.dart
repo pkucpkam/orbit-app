@@ -18,6 +18,7 @@ import 'package:quy_dao/data/repositories/month_summary_repository.dart';
 import 'package:quy_dao/data/repositories/user_repository.dart';
 import 'package:quy_dao/features/auth/application/app_lock.dart';
 import 'package:quy_dao/features/auth/presentation/auth_sheet.dart';
+import 'package:quy_dao/features/recurring/application/fixed_expense_reminder_sync.dart';
 import 'package:quy_dao/features/settings/application/reminder_sync.dart';
 import 'package:quy_dao/features/settings/application/transactions_exporter.dart';
 import 'package:quy_dao/features/settings/presentation/delete_account_sheet.dart';
@@ -242,6 +243,15 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                   subtitle: reminderTime,
                   onTap: () => _pickReminderTime(reminderTime),
                 ),
+              _SettingsSwitch(
+                icon: Icons.event_available_outlined,
+                title: AppStrings.fixedReminder,
+                subtitle: AppStrings.fixedReminderHint,
+                value: ref.watch(fixedExpenseReminderProvider),
+                onChanged: ref
+                    .read(fixedExpenseReminderProvider.notifier)
+                    .setEnabled,
+              ),
               _SettingsSwitch(
                 icon: Icons.fingerprint_rounded,
                 title: AppStrings.appLock,

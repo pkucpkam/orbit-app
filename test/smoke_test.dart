@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:quy_dao/core/router/app_router.dart';
 import 'package:quy_dao/core/router/app_routes.dart';
+import 'package:quy_dao/core/services/notification_service.dart';
 import 'package:quy_dao/core/strings/app_strings.dart';
 import 'package:quy_dao/data/firestore_paths.dart';
 import 'package:quy_dao/features/auth/application/session.dart';
@@ -52,7 +53,9 @@ void main() {
       await app.readCollection(FirestorePaths.walletsCollection(testUid)),
       hasLength(1),
     );
-    expect(app.notifications.dailyReminder, '21:0');
+    final daily = app.notifications.reminders[ReminderKind.daily]!;
+    expect(daily, hasLength(ReminderKind.daily.maxCount));
+    expect(daily.first.time.hour, 21);
   });
 
   testWidgets('Bốn tab mở được và không tràn khung trên máy nhỏ', (

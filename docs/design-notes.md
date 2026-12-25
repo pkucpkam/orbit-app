@@ -61,6 +61,7 @@ Hệ thống cơ sở lũy thừa 8px: `4, 8, 16, 24, 32, 48, 64, 96, 128` (px).
   - Phông **`Sofia Sans`** có bộ ký tự Latin Extended hỗ trợ đầy đủ 100% tiếng Việt có dấu.
   - Một phương án khác rất phổ biến cho tiếng Việt với phong cách hình học tương tự là **`Be Vietnam Pro`** hoặc **`Inter`**.
 - **Cần quyết định:**
+  - **Đã chốt:** dùng `Plus Jakarta Sans` (OFL, đóng gói tại `assets/fonts/`). `Sofia Sans` thiếu chữ tiếng Việt như "ế"; `Be Vietnam Pro` không có chữ số đều bề rộng nên cột tiền không thẳng hàng.
   - Phương án 1 (Khuyên dùng): Tải font ttf `Sofia Sans` đưa vào assets dự án để giữ đúng bộ nhận diện fallback từ DESIGN.md.
   - Phương án 2: Sử dụng font hệ thống (`sans-serif`) không cần thêm asset để dung lượng app nhẹ nhất.
 

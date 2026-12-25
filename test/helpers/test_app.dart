@@ -20,7 +20,8 @@ class MockUser extends Mock implements User {}
 
 class FakeNotificationService implements NotificationService {
   final List<String> budgetAlerts = <String>[];
-  String? dailyReminder;
+  final Map<ReminderKind, List<LocalReminder>> reminders =
+      <ReminderKind, List<LocalReminder>>{};
 
   @override
   Future<void> initialize() async {}
@@ -29,13 +30,10 @@ class FakeNotificationService implements NotificationService {
   Future<bool> requestPermission() async => true;
 
   @override
-  Future<void> scheduleDailyReminder({
-    required int hour,
-    required int minute,
-  }) async => dailyReminder = '$hour:$minute';
-
-  @override
-  Future<void> cancelDailyReminder() async => dailyReminder = null;
+  Future<void> replaceReminders(
+    ReminderKind kind,
+    List<LocalReminder> reminders,
+  ) async => this.reminders[kind] = reminders;
 
   @override
   Future<void> showBudgetAlert({

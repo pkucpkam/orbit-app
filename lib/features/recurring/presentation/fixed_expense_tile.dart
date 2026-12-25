@@ -11,6 +11,7 @@ import 'package:quy_dao/data/providers/app_state_providers.dart';
 import 'package:quy_dao/features/recurring/application/fixed_expense_providers.dart';
 import 'package:quy_dao/features/recurring/domain/fixed_expense.dart';
 import 'package:quy_dao/features/recurring/presentation/fixed_expense_sheet.dart';
+import 'package:quy_dao/features/recurring/presentation/payment_amount_sheet.dart';
 import 'package:quy_dao/features/transactions/application/transaction_actions.dart';
 
 /// Một khoản cố định: tick để trừ tiền ví, bỏ tick để hoàn lại. Chạm vào phần
@@ -31,13 +32,23 @@ class _FixedExpenseTileState extends ConsumerState<FixedExpenseTile> {
   Future<void> _toggle(String title) async {
     final messenger = ScaffoldMessenger.of(context);
     final actions = ref.read(transactionActionsProvider);
-    final payment = widget.item.payment;
+    final (:expense, dueDate: _, :payment) = widget.item;
+    final monthKey = ref.read(selectedMonthKeyProvider);
+
+    int? amount;
+    if (payment == null && expense.isVariableAmount) {
+      amount = await showAppSheet<int>(
+        context,
+        PaymentAmountSheet(title: title, expectedAmount: expense.amount),
+      );
+      if (amount == null || !mounted) return;
+    }
     setState(() => _isSaving = true);
     try {
       if (payment == null) {
         final created = await ref
             .read(fixedExpenseActionsProvider)
-            .pay(widget.item, ref.read(selectedMonthKeyProvider));
+            .pay(widget.item, monthKey, amount: amount);
         showUndoNotice(
           messenger,
           AppStrings.fixedExpensePaid(title, formatMoneyVnd(created.amount)),
@@ -131,7 +142,9 @@ class _FixedExpenseTileState extends ConsumerState<FixedExpenseTile> {
             ),
             const SizedBox(width: AppTokens.space8),
             Text(
-              formatMoneyVnd(payment?.amount ?? expense.amount),
+              !isPaid && expense.isVariableAmount
+                  ? AppStrings.approximately(formatMoneyVnd(expense.amount))
+                  : formatMoneyVnd(payment?.amount ?? expense.amount),
               style: AppTextStyles.itemTitle.copyWith(
                 color: isPaid ? AppTokens.slateGray : null,
               ),

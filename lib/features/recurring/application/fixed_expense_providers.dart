@@ -32,12 +32,17 @@ class FixedExpenseActions {
 
   final Ref _ref;
 
-  Future<Transaction> pay(FixedExpenseItem item, String monthKey) async {
+  Future<Transaction> pay(
+    FixedExpenseItem item,
+    String monthKey, {
+    int? amount,
+  }) async {
     final payment = paymentFor(
       item,
       monthKey: monthKey,
       monthStartDay: _ref.read(monthStartDayProvider),
       now: DateTime.now(),
+      amount: amount,
     );
     final uid = _ref.read(currentUidProvider);
     if (uid != null &&

@@ -841,6 +841,30 @@ class _GuideScreenState extends State<GuideScreen> {
           title: AppStrings.handbook5Title,
           content: AppStrings.handbook5Body,
         ),
+        const SizedBox(height: AppTokens.space12),
+
+        _buildHandbookCard(
+          icon: Icons.checklist_rounded,
+          iconColor: AppTokens.semanticIncome,
+          title: AppStrings.handbook6Title,
+          content: AppStrings.handbook6Body,
+        ),
+        const SizedBox(height: AppTokens.space12),
+
+        _buildHandbookCard(
+          icon: Icons.notifications_none_rounded,
+          iconColor: AppTokens.orbitOrange,
+          title: AppStrings.handbook7Title,
+          content: AppStrings.handbook7Body,
+        ),
+        const SizedBox(height: AppTokens.space12),
+
+        _buildHandbookCard(
+          icon: Icons.fingerprint_rounded,
+          iconColor: AppTokens.linkBlue,
+          title: AppStrings.handbook8Title,
+          content: AppStrings.handbook8Body,
+        ),
         const SizedBox(height: AppTokens.space24),
 
         // FAQ Section Header
