@@ -29,7 +29,7 @@ class BudgetBar extends StatelessWidget {
     final double clampedRatio = ratio.clamp(0.0, 1.0);
 
     Color barColor;
-    if (ratio >= 1.0) {
+    if (ratio > 1.0) {
       barColor = AppTokens.semanticBudgetExceeded;
     } else if (ratio >= 0.8) {
       barColor = AppTokens.semanticBudgetWarning;

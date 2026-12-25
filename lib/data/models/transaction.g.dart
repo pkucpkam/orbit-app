@@ -18,6 +18,7 @@ _Transaction _$TransactionFromJson(Map<String, dynamic> json) => _Transaction(
   date: DateTime.parse(json['date'] as String),
   monthKey: json['monthKey'] as String,
   recurringId: json['recurringId'] as String?,
+  isWithdrawal: json['isWithdrawal'] as bool? ?? false,
   createdAt: json['createdAt'] == null
       ? null
       : DateTime.parse(json['createdAt'] as String),
@@ -39,6 +40,7 @@ Map<String, dynamic> _$TransactionToJson(_Transaction instance) =>
       'date': instance.date.toIso8601String(),
       'monthKey': instance.monthKey,
       'recurringId': instance.recurringId,
+      'isWithdrawal': instance.isWithdrawal,
       'createdAt': instance.createdAt?.toIso8601String(),
       'updatedAt': instance.updatedAt?.toIso8601String(),
     };

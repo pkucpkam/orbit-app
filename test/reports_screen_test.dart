@@ -1,102 +1,73 @@
+import 'package:cloud_firestore/cloud_firestore.dart' hide Transaction;
 import 'package:flutter/material.dart';
-import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:quy_dao/core/strings/app_strings.dart';
-import 'package:quy_dao/data/models/category.dart';
+import 'package:quy_dao/core/utils/month_key.dart';
+import 'package:quy_dao/data/firestore_paths.dart';
 import 'package:quy_dao/data/models/transaction.dart';
-import 'package:quy_dao/data/providers/app_state_providers.dart';
-import 'package:quy_dao/features/reports/presentation/reports_screen.dart';
+import 'package:quy_dao/data/repositories/transaction_repository.dart';
+import 'package:quy_dao/features/transactions/presentation/transactions_screen.dart';
+
+import 'helpers/test_app.dart';
 
 void main() {
-  testWidgets('ReportsScreen hiển thị trạng thái rỗng khi chưa có chi tiêu', (
+  late TestApp app;
+
+  setUp(() async {
+    app = TestApp();
+    await app.seedProfile();
+  });
+
+  Future<void> openReports(WidgetTester tester) async {
+    await app.pump(tester, size: const Size(390, 2400));
+    await tester.tap(find.byTooltip(AppStrings.reports));
+    await tester.pumpAndSettle();
+  }
+
+  testWidgets('Hiển thị trạng thái trống khi chưa có giao dịch', (
     tester,
   ) async {
-    await tester.pumpWidget(
-      const ProviderScope(child: MaterialApp(home: ReportsScreen())),
-    );
-    await tester.pumpAndSettle();
-
-    // Tiêu đề
-    expect(find.text(AppStrings.reports), findsOneWidget);
-    // 3 chip thời gian
-    expect(find.text(AppStrings.periodMonth), findsOneWidget);
+    await openReports(tester);
     expect(find.text(AppStrings.periodQuarter), findsOneWidget);
-    expect(find.text(AppStrings.periodYear), findsOneWidget);
-    // Trạng thái trống
     expect(find.text(AppStrings.emptyReport), findsOneWidget);
   });
 
-  testWidgets(
-    'ReportsScreen hiển thị biểu đồ Donut và danh sách chi tiêu khi có dữ liệu',
-    (tester) async {
-      final mockCategories = [
-        const Category(
-          id: 'cat_food',
-          name: 'Ăn uống',
-          icon: 'restaurant',
-          type: 'expense',
-          colorToken: 'orange',
-        ),
-        const Category(
-          id: 'cat_coffee',
-          name: 'Cà phê',
-          icon: 'local_cafe',
-          type: 'expense',
-          colorToken: 'orange',
-        ),
-      ];
-
-      final mockTxs = [
+  testWidgets('Hiển thị cơ cấu chi và mở danh sách đã lọc khi chạm', (
+    tester,
+  ) async {
+    final now = DateTime.now();
+    final wallets = await app.firestore
+        .collection(FirestorePaths.walletsCollection(testUid))
+        .get();
+    final repository = FirestoreTransactionRepository(
+      app.firestore as FirebaseFirestore,
+    );
+    for (final (categoryId, note) in <(String, String)>[
+      ('cat_food', 'Cơm tấm'),
+      ('cat_transport', 'Đổ xăng'),
+    ]) {
+      await repository.addTransaction(
+        testUid,
         Transaction(
-          id: 'tx_1',
+          id: '',
           type: 'expense',
-          amount: 150000,
-          categoryId: 'cat_food',
-          walletId: 'w1',
-          date: DateTime.now(),
-          monthKey: '2026-10',
-          note: 'Ăn trưa cơm tấm',
-        ),
-        Transaction(
-          id: 'tx_2',
-          type: 'expense',
-          amount: 45000,
-          categoryId: 'cat_coffee',
-          walletId: 'w1',
-          date: DateTime.now(),
-          monthKey: '2026-10',
-          note: 'Cà phê sáng',
-        ),
-      ];
-
-      tester.view.physicalSize = const Size(1080, 2400);
-      tester.view.devicePixelRatio = 2.0;
-      addTearDown(() {
-        tester.view.resetPhysicalSize();
-        tester.view.resetDevicePixelRatio();
-      });
-
-      await tester.pumpWidget(
-        ProviderScope(
-          overrides: [
-            categoriesProvider.overrideWithValue(mockCategories),
-            transactionsProvider.overrideWithValue(mockTxs),
-          ],
-          child: const MaterialApp(home: ReportsScreen()),
+          amount: 50000,
+          walletId: wallets.docs.single.id,
+          categoryId: categoryId,
+          note: note,
+          date: now,
+          monthKey: monthKeyFor(now, 1),
         ),
       );
-      await tester.pumpAndSettle();
+    }
+    await openReports(tester);
+    expect(find.text(AppStrings.reportCategories), findsOneWidget);
+    expect(find.text('50%'), findsNWidgets(2));
 
-      // Kiểm tra các thành phần của Báo cáo
-      expect(find.text(AppStrings.reportOverview), findsOneWidget);
-      expect(find.text(AppStrings.reportIncomeVsExpense), findsOneWidget);
-      expect(find.text(AppStrings.reportCategories), findsOneWidget);
-      expect(find.text(AppStrings.reportTopExpenses), findsOneWidget);
-
-      // Kiểm tra tên các danh mục xuất hiện
-      expect(find.text('Ăn uống'), findsWidgets);
-      expect(find.text('Cà phê'), findsWidgets);
-      expect(find.text('Ăn trưa cơm tấm'), findsOneWidget);
-    },
-  );
+    await tester.tap(find.text('Ăn uống').first);
+    await tester.pumpAndSettle();
+    expect(find.text('Cơm tấm'), findsOneWidget);
+    expect(find.text('Đổ xăng'), findsNothing);
+    expect(find.byType(SwipeableTransaction), findsOneWidget);
+  });
 }

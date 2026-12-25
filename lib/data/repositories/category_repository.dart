@@ -1,45 +1,27 @@
-/// Repository quản lý danh mục (Category).
+/// Repository quản lý danh mục thu/chi.
 library;
 
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-
 import 'package:quy_dao/data/firestore_paths.dart';
 import 'package:quy_dao/data/models/category.dart';
 import 'package:quy_dao/data/repositories/app_providers.dart';
-
-// ---------------------------------------------------------------------------
-// Interface
-// ---------------------------------------------------------------------------
+import 'package:quy_dao/data/repositories/offline_write.dart';
 
 abstract interface class CategoryRepository {
-  /// Stream danh mục chưa bị ẩn, sắp xếp theo order.
-  Stream<List<Category>> watchCategories(String uid, {String? type});
-
-  /// Stream tất cả danh mục (kể cả archived), dùng cho Cài đặt.
+  /// Mọi danh mục kể cả đã ẩn, sắp xếp theo `order`.
   Stream<List<Category>> watchAllCategories(String uid);
 
-  /// Tạo hoặc cập nhật danh mục.
-  Future<String> saveCategory(String uid, Category category);
+  /// Tạo mới (id rỗng) hoặc cập nhật danh mục. Danh mục chỉ được ẩn bằng
+  /// `archived`, không xóa cứng, để giao dịch cũ vẫn hiển thị đúng.
+  Future<void> saveCategory(String uid, Category category);
 
-  /// Ẩn danh mục (archived = true). Danh mục có giao dịch chỉ được ẩn.
-  Future<void> archiveCategory(String uid, String categoryId);
-
-  /// Cập nhật thứ tự sắp xếp hàng loạt (drag-and-drop trong Cài đặt).
-  Future<void> reorderCategories(
-    String uid,
-    List<({String id, int order})> updates,
-  );
-
-  /// Lấy tất cả danh mục mặc định (seed data khi tạo tài khoản mới).
-  static List<Category> defaultCategories() => _defaultCategories;
+  /// Lưu thứ tự mới theo vị trí trong [categories].
+  Future<void> reorderCategories(String uid, List<Category> categories);
 }
 
-// ---------------------------------------------------------------------------
-// Default seed categories
-// ---------------------------------------------------------------------------
-
-final List<Category> _defaultCategories = const [
+/// Bộ danh mục tạo sẵn cho tài khoản mới (CAT-1).
+const List<Category> defaultCategories = <Category>[
   // Chi tiêu
   Category(
     id: 'cat_food',
@@ -140,127 +122,59 @@ final List<Category> _defaultCategories = const [
   ),
 ];
 
-// ---------------------------------------------------------------------------
-// Helpers
-// ---------------------------------------------------------------------------
-
-extension _CategoryJson on Category {
-  Map<String, dynamic> toFirestore() => {
-    'name': name,
-    'type': type,
-    'icon': icon,
-    'colorToken': colorToken,
-    'order': order,
-    'archived': archived,
-  };
-}
-
-Category _fromDoc(DocumentSnapshot<Map<String, dynamic>> doc) {
-  final data = doc.data()!;
-  return Category.fromJson({...data, 'id': doc.id});
-}
-
-// ---------------------------------------------------------------------------
-// Implementation
-// ---------------------------------------------------------------------------
+Map<String, dynamic> categoryToFirestore(Category category) =>
+    category.toJson()..remove('id');
 
 class FirestoreCategoryRepository implements CategoryRepository {
   FirestoreCategoryRepository(this._firestore);
 
   final FirebaseFirestore _firestore;
 
-  CollectionReference<Map<String, dynamic>> _col(String uid) =>
+  CollectionReference<Map<String, dynamic>> _categories(String uid) =>
       _firestore.collection(FirestorePaths.categoriesCollection(uid));
 
   @override
-  Stream<List<Category>> watchCategories(String uid, {String? type}) {
-    return _col(uid).snapshots().map((s) {
-      final list =
-          s.docs
-              .map(_fromDoc)
-              .where((c) => !c.archived && (type == null || c.type == type))
-              .toList()
-            ..sort((a, b) => a.order.compareTo(b.order));
-      return list;
-    });
-  }
-
-  @override
   Stream<List<Category>> watchAllCategories(String uid) =>
-      _col(uid).snapshots().map(
-        (s) => s.docs.map(_fromDoc).toList()
-          ..sort((a, b) {
-            final typeCmp = a.type.compareTo(b.type);
-            return typeCmp != 0 ? typeCmp : a.order.compareTo(b.order);
-          }),
+      _categories(uid).snapshots().map(
+        (snapshot) =>
+            snapshot.docs
+                .map(
+                  (doc) => Category.fromJson(<String, dynamic>{
+                    ...doc.data(),
+                    'id': doc.id,
+                  }),
+                )
+                .toList()
+              ..sort((a, b) => a.order.compareTo(b.order)),
       );
 
   @override
-  Future<String> saveCategory(String uid, Category category) async {
-    final ref = category.id.isEmpty
-        ? _col(uid).doc()
-        : _col(uid).doc(category.id);
-    await ref.set(category.toFirestore(), SetOptions(merge: true));
-    return ref.id;
+  Future<void> saveCategory(String uid, Category category) {
+    final ref = _categories(uid).doc(category.id.isEmpty ? null : category.id);
+    return commitOfflineFirst(ref.set(categoryToFirestore(category)));
   }
 
   @override
-  Future<void> archiveCategory(String uid, String categoryId) =>
-      _col(uid).doc(categoryId).update({'archived': true});
-
-  @override
-  Future<void> reorderCategories(
-    String uid,
-    List<({String id, int order})> updates,
-  ) async {
+  Future<void> reorderCategories(String uid, List<Category> categories) {
     final batch = _firestore.batch();
-    for (final u in updates) {
-      batch.update(_col(uid).doc(u.id), {'order': u.order});
+    for (final (index, category) in categories.indexed) {
+      batch.update(_categories(uid).doc(category.id), <String, dynamic>{
+        'order': index,
+      });
     }
-    await batch.commit();
-  }
-
-  /// Ghi toàn bộ danh mục mặc định vào Firestore (chỉ dùng khi tạo tài khoản mới).
-  Future<void> seedDefaultCategories(String uid) async {
-    final batch = _firestore.batch();
-    for (final cat in _defaultCategories) {
-      batch.set(
-        _col(uid).doc(cat.id),
-        cat.toFirestore(),
-        SetOptions(merge: true),
-      );
-    }
-    await batch.commit();
+    return commitOfflineFirst(batch.commit());
   }
 }
 
-// ---------------------------------------------------------------------------
-// Riverpod Providers
-// ---------------------------------------------------------------------------
-
-final categoryRepositoryProvider = Provider<FirestoreCategoryRepository>(
+final categoryRepositoryProvider = Provider<CategoryRepository>(
   (ref) => FirestoreCategoryRepository(ref.watch(firestoreProvider)),
   name: 'categoryRepositoryProvider',
 );
 
-/// Stream danh mục chi tiêu active.
-final expenseCategoriesProvider = StreamProvider.autoDispose<List<Category>>((
+final allCategoriesStreamProvider = StreamProvider.autoDispose<List<Category>>((
   ref,
 ) {
   final uid = ref.watch(currentUidProvider);
-  if (uid == null) return Stream.value(const []);
-  return ref
-      .watch(categoryRepositoryProvider)
-      .watchCategories(uid, type: 'expense');
-}, name: 'expenseCategoriesProvider');
-
-/// Stream danh mục thu nhập active.
-final incomeCategoriesProvider = StreamProvider.autoDispose<List<Category>>((
-  ref,
-) {
-  final uid = ref.watch(currentUidProvider);
-  if (uid == null) return Stream.value(const []);
-  return ref
-      .watch(categoryRepositoryProvider)
-      .watchCategories(uid, type: 'income');
-}, name: 'incomeCategoriesProvider');
+  if (uid == null) return Stream.value(const <Category>[]);
+  return ref.watch(categoryRepositoryProvider).watchAllCategories(uid);
+}, name: 'allCategoriesStreamProvider');

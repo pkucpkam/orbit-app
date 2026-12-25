@@ -1,14 +1,17 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:quy_dao/core/providers/offline_provider.dart';
 import 'package:quy_dao/core/strings/app_strings.dart';
 import 'package:quy_dao/core/theme/app_tokens.dart';
 
-/// Dải banner nhỏ hiển thị trạng thái Offline theo đặc tả MVP.
-/// "Đang offline, dữ liệu sẽ đồng bộ khi có mạng"
-class OfflineBanner extends StatelessWidget {
+/// Dải nhỏ báo đang offline; tự ẩn khi có mạng.
+class OfflineBanner extends ConsumerWidget {
   const OfflineBanner({super.key});
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
+    final isOffline = ref.watch(isOfflineProvider).value ?? false;
+    if (!isOffline) return const SizedBox.shrink();
     return Container(
       width: double.infinity,
       padding: const EdgeInsets.symmetric(
@@ -29,13 +32,14 @@ class OfflineBanner extends StatelessWidget {
         children: <Widget>[
           Icon(Icons.cloud_off_rounded, size: 15.0, color: AppTokens.slateGray),
           SizedBox(width: AppTokens.space8),
-          Text(
-            AppStrings.offlineBanner,
-            style: TextStyle(
-              fontFamily: AppTokens.fontFamilyPrimary,
-              fontSize: 12.0,
-              fontWeight: AppTokens.weightMedium,
-              color: AppTokens.slateGray,
+          Flexible(
+            child: Text(
+              AppStrings.offlineBanner,
+              style: TextStyle(
+                fontSize: 12.0,
+                fontWeight: AppTokens.weightMedium,
+                color: AppTokens.slateGray,
+              ),
             ),
           ),
         ],

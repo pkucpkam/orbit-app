@@ -11,12 +11,14 @@ class EmptyStateView extends StatelessWidget {
     this.icon = Icons.inbox_outlined,
     this.actionLabel,
     this.onAction,
+    this.actionIcon = Icons.add,
   });
 
   final String message;
   final IconData icon;
   final String? actionLabel;
   final VoidCallback? onAction;
+  final IconData actionIcon;
 
   @override
   Widget build(BuildContext context) {
@@ -40,7 +42,6 @@ class EmptyStateView extends StatelessWidget {
               message,
               textAlign: TextAlign.center,
               style: const TextStyle(
-                fontFamily: AppTokens.fontFamilyPrimary,
                 fontSize: 15.0,
                 color: AppTokens.slateGray,
                 height: 1.4,
@@ -50,7 +51,7 @@ class EmptyStateView extends StatelessWidget {
               const SizedBox(height: AppTokens.space20),
               PillButton(
                 label: actionLabel!,
-                icon: const Icon(Icons.add, size: 16.0),
+                icon: actionIcon,
                 onPressed: onAction,
               ),
             ],

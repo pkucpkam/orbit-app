@@ -3,65 +3,58 @@ import 'package:quy_dao/core/theme/app_tokens.dart';
 
 abstract final class AppTheme {
   static ThemeData get lightTheme {
-    final baseTextTheme = Typography.material2021().black.apply(
-      fontFamily: AppTokens.fontFamilyPrimary,
-      fontFamilyFallback: AppTokens.fontFamilyFallbacks,
-      bodyColor: AppTokens.inkBlack,
-      displayColor: AppTokens.inkBlack,
-    );
-
-    final textTheme = baseTextTheme.copyWith(
-      displayLarge: const TextStyle(
+    const textTheme = TextTheme(
+      displayLarge: TextStyle(
         fontSize: 64.0,
         fontWeight: AppTokens.weightMedium,
         letterSpacing: -1.28,
         height: 1.0,
         color: AppTokens.inkBlack,
       ),
-      headlineMedium: const TextStyle(
+      headlineMedium: TextStyle(
         fontSize: 36.0,
         fontWeight: AppTokens.weightMedium,
         letterSpacing: -0.72,
         height: 1.22,
         color: AppTokens.inkBlack,
       ),
-      titleLarge: const TextStyle(
+      titleLarge: TextStyle(
         fontSize: 24.0,
         fontWeight: AppTokens.weightMedium,
         letterSpacing: -0.48,
         height: 1.2,
         color: AppTokens.inkBlack,
       ),
-      titleMedium: const TextStyle(
+      titleMedium: TextStyle(
         fontSize: 16.0,
         fontWeight: AppTokens.weightMedium,
         letterSpacing: -0.32,
         color: AppTokens.inkBlack,
       ),
-      bodyLarge: const TextStyle(
+      bodyLarge: TextStyle(
         fontSize: 16.0,
         fontWeight: AppTokens.weightRegular,
         height: 1.4,
         color: AppTokens.inkBlack,
       ),
-      bodyMedium: const TextStyle(
+      bodyMedium: TextStyle(
         fontSize: 14.0,
         fontWeight: AppTokens.weightRegular,
         height: 1.4,
         color: AppTokens.charcoal,
       ),
-      bodySmall: const TextStyle(
+      bodySmall: TextStyle(
         fontSize: 12.0,
         fontWeight: AppTokens.weightRegular,
         color: AppTokens.slateGray,
       ),
-      labelLarge: const TextStyle(
+      labelLarge: TextStyle(
         fontSize: 14.0,
         fontWeight: AppTokens.weightBold,
         letterSpacing: 0.56,
         color: AppTokens.inkBlack,
       ),
-      labelMedium: const TextStyle(
+      labelMedium: TextStyle(
         fontSize: 12.0,
         fontWeight: AppTokens.weightBold,
         letterSpacing: 0.48,
@@ -70,7 +63,8 @@ abstract final class AppTheme {
     );
 
     return ThemeData(
-      useMaterial3: true,
+      fontFamily: AppTokens.fontFamilyPrimary,
+      fontFamilyFallback: AppTokens.fontFamilyFallbacks,
       brightness: Brightness.light,
       scaffoldBackgroundColor: AppTokens.canvasCream,
       colorScheme: const ColorScheme(
@@ -98,6 +92,7 @@ abstract final class AppTheme {
         centerTitle: true,
         titleTextStyle: TextStyle(
           fontFamily: AppTokens.fontFamilyPrimary,
+          fontFamilyFallback: AppTokens.fontFamilyFallbacks,
           fontSize: 18.0,
           fontWeight: AppTokens.weightMedium,
           letterSpacing: -0.36,
@@ -126,6 +121,7 @@ abstract final class AppTheme {
           ),
           textStyle: const TextStyle(
             fontFamily: AppTokens.fontFamilyPrimary,
+            fontFamilyFallback: AppTokens.fontFamilyFallbacks,
             fontWeight: AppTokens.weightMedium,
             fontSize: 16.0,
             letterSpacing: -0.32,
@@ -147,6 +143,7 @@ abstract final class AppTheme {
           ),
           textStyle: const TextStyle(
             fontFamily: AppTokens.fontFamilyPrimary,
+            fontFamilyFallback: AppTokens.fontFamilyFallbacks,
             fontWeight: AppTokens.weightMedium,
             fontSize: 16.0,
             letterSpacing: -0.32,
@@ -165,6 +162,7 @@ abstract final class AppTheme {
           ),
           textStyle: const TextStyle(
             fontFamily: AppTokens.fontFamilyPrimary,
+            fontFamilyFallback: AppTokens.fontFamilyFallbacks,
             fontWeight: AppTokens.weightMedium,
             fontSize: 14.0,
           ),
@@ -185,12 +183,14 @@ abstract final class AppTheme {
         ),
         labelStyle: TextStyle(
           fontFamily: AppTokens.fontFamilyPrimary,
+          fontFamilyFallback: AppTokens.fontFamilyFallbacks,
           fontWeight: AppTokens.weightMedium,
           fontSize: 14.0,
           color: AppTokens.inkBlack,
         ),
         secondaryLabelStyle: TextStyle(
           fontFamily: AppTokens.fontFamilyPrimary,
+          fontFamilyFallback: AppTokens.fontFamilyFallbacks,
           fontWeight: AppTokens.weightMedium,
           fontSize: 14.0,
           color: AppTokens.canvasCream,
@@ -222,35 +222,53 @@ abstract final class AppTheme {
             width: 1.5,
           ),
         ),
-        hintStyle: const TextStyle(color: AppTokens.slateGray, fontSize: 14.0),
+        hintStyle: const TextStyle(
+          fontFamily: AppTokens.fontFamilyPrimary,
+          fontFamilyFallback: AppTokens.fontFamilyFallbacks,
+          color: AppTokens.slateGray,
+          fontSize: 14.0,
+        ),
       ),
-      navigationBarTheme: NavigationBarThemeData(
-        backgroundColor: AppTokens.white,
+      snackBarTheme: SnackBarThemeData(
+        behavior: SnackBarBehavior.floating,
+        backgroundColor: AppTokens.inkBlack,
+        actionTextColor: AppTokens.lightSignalOrange,
+        contentTextStyle: const TextStyle(
+          fontFamily: AppTokens.fontFamilyPrimary,
+          fontFamilyFallback: AppTokens.fontFamilyFallbacks,
+          fontSize: 14.0,
+          color: AppTokens.canvasCream,
+        ),
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(AppTokens.radiusCard),
+        ),
+      ),
+      dialogTheme: DialogThemeData(
+        backgroundColor: AppTokens.liftedCream,
         elevation: AppTokens.elevationFlat,
-        indicatorColor: AppTokens.canvasCream,
-        labelBehavior: NavigationDestinationLabelBehavior.alwaysShow,
-        iconTheme: WidgetStateProperty.resolveWith((states) {
-          if (states.contains(WidgetState.selected)) {
-            return const IconThemeData(color: AppTokens.signalOrange);
-          }
-          return const IconThemeData(color: AppTokens.slateGray);
-        }),
-        labelTextStyle: WidgetStateProperty.resolveWith((states) {
-          if (states.contains(WidgetState.selected)) {
-            return const TextStyle(
-              fontFamily: AppTokens.fontFamilyPrimary,
-              fontWeight: AppTokens.weightMedium,
-              fontSize: 12.0,
-              color: AppTokens.inkBlack,
-            );
-          }
-          return const TextStyle(
-            fontFamily: AppTokens.fontFamilyPrimary,
-            fontWeight: AppTokens.weightRegular,
-            fontSize: 12.0,
-            color: AppTokens.slateGray,
-          );
-        }),
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(AppTokens.radiusSheet),
+        ),
+      ),
+      switchTheme: SwitchThemeData(
+        trackColor: WidgetStateProperty.resolveWith(
+          (states) => states.contains(WidgetState.selected)
+              ? AppTokens.signalOrange
+              : AppTokens.dustTaupe,
+        ),
+        thumbColor: const WidgetStatePropertyAll<Color>(AppTokens.white),
+        trackOutlineColor: const WidgetStatePropertyAll<Color>(
+          Colors.transparent,
+        ),
+      ),
+      bottomSheetTheme: const BottomSheetThemeData(
+        backgroundColor: AppTokens.canvasCream,
+        surfaceTintColor: Colors.transparent,
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.vertical(
+            top: Radius.circular(AppTokens.radiusSheet),
+          ),
+        ),
       ),
       dividerTheme: const DividerThemeData(
         color: AppTokens.dustTaupe,

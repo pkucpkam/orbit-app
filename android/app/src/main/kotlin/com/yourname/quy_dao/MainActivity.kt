@@ -1,5 +1,6 @@
 package com.yourname.quy_dao
 
-import io.flutter.embedding.android.FlutterActivity
+import io.flutter.embedding.android.FlutterFragmentActivity
 
-class MainActivity : FlutterActivity()
+// local_auth cần FragmentActivity để hiện hộp thoại sinh trắc học.
+class MainActivity : FlutterFragmentActivity()

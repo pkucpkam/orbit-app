@@ -76,6 +76,29 @@ abstract final class AppTokens {
     0xFFC53030,
   ); // bổ sung, không có trong DESIGN.md
 
+  static const String defaultColorToken = 'orange';
+
+  /// Màu nhận diện danh mục và biểu đồ (bổ sung, không có trong DESIGN.md).
+  /// Sáu màu đầu đã kiểm tra phân biệt được với người mù màu trên nền trắng.
+  static const Map<String, Color> categoryColors = <String, Color>{
+    defaultColorToken: signalOrange,
+    'blue': linkBlue,
+    'yellow': Color(0xFFC98A00),
+    'green': semanticIncome,
+    'purple': Color(0xFFA64BA8),
+    'teal': Color(0xFF2C9FC4),
+    'pink': Color(0xFFC2417C),
+    'gray': slateGray,
+  };
+
+  /// Màu của [colorToken]; token lạ dùng màu trung tính.
+  static Color categoryColor(String? colorToken) =>
+      categoryColors[colorToken] ?? slateGray;
+
+  /// Màu vòng quỹ đạo của mục tiêu; token cũ hoặc lạ dùng cam thương hiệu.
+  static Color goalColor(String colorToken) =>
+      categoryColors[colorToken] ?? orbitOrange;
+
   // ---------------------------------------------------------------------------
   // Typography (DESIGN.md Section 3)
   // ---------------------------------------------------------------------------

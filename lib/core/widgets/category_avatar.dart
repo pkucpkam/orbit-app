@@ -5,12 +5,17 @@ class CategoryAvatar extends StatelessWidget {
   const CategoryAvatar({
     super.key,
     required this.iconName,
+    this.colorToken,
     this.size = 40.0,
     this.backgroundColor,
     this.iconColor,
   });
 
+  /// Emoji hoặc tên icon cũ.
   final String iconName;
+
+  /// Tên màu trong [AppTokens.categoryColors] để nhuộm nhẹ nền vòng tròn.
+  final String? colorToken;
   final double size;
   final Color? backgroundColor;
   final Color? iconColor;
@@ -53,6 +58,10 @@ class CategoryAvatar extends StatelessWidget {
         return Icons.flight_takeoff;
       case 'savings':
         return Icons.savings_outlined;
+      case 'transfer':
+        return Icons.swap_horiz_rounded;
+      case 'trophy':
+        return Icons.emoji_events_outlined;
       case 'tag':
         return Icons.tag;
       default:
@@ -60,35 +69,44 @@ class CategoryAvatar extends StatelessWidget {
     }
   }
 
-  bool _isEmoji(String str) {
-    if (str.isEmpty) return false;
-    final runes = str.runes;
-    if (runes.length <= 4 && !RegExp(r'^[a-zA-Z0-9_]+$').hasMatch(str)) {
-      return true;
-    }
-    return false;
+  /// Tên icon cũ chỉ gồm chữ thường và gạch dưới, còn lại là emoji.
+  bool get _isEmoji => !RegExp(r'^[a-z_]*$').hasMatch(iconName);
+
+  Color get _background {
+    if (backgroundColor != null) return backgroundColor!;
+    if (colorToken == null) return AppTokens.liftedCream;
+    return Color.alphaBlend(
+      AppTokens.categoryColor(colorToken).withValues(alpha: 0.14),
+      AppTokens.white,
+    );
   }
 
   @override
   Widget build(BuildContext context) {
-    final bg = backgroundColor ?? AppTokens.liftedCream;
-    final fg = iconColor ?? AppTokens.inkBlack;
-
-    return Container(
-      width: size,
-      height: size,
-      decoration: BoxDecoration(
-        color: bg,
-        shape: BoxShape.circle,
-        border: Border.all(
-          color: AppTokens.dustTaupe.withValues(alpha: 0.5),
-          width: 1.0,
+    return ExcludeSemantics(
+      child: Container(
+        width: size,
+        height: size,
+        decoration: BoxDecoration(
+          color: _background,
+          shape: BoxShape.circle,
+          border: colorToken == null
+              ? Border.all(color: AppTokens.dustTaupe.withValues(alpha: 0.5))
+              : null,
         ),
+        alignment: Alignment.center,
+        child: _isEmoji
+            ? Text(
+                iconName,
+                textScaler: TextScaler.noScaling,
+                style: TextStyle(fontSize: size * 0.48, height: 1.1),
+              )
+            : Icon(
+                resolveIcon(iconName),
+                size: size * 0.52,
+                color: iconColor ?? AppTokens.inkBlack,
+              ),
       ),
-      alignment: Alignment.center,
-      child: _isEmoji(iconName)
-          ? Text(iconName, style: TextStyle(fontSize: size * 0.5, height: 1.1))
-          : Icon(resolveIcon(iconName), size: size * 0.52, color: fg),
     );
   }
 }

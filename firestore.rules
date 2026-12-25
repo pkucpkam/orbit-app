@@ -16,7 +16,16 @@ service cloud.firestore {
           && d.amount > 0
           && d.type in ['income', 'expense', 'transfer', 'saving']
           && d.monthKey is string
-          && d.walletId is string;
+          && d.walletId is string
+          && (!('isWithdrawal' in d) || d.isWithdrawal is bool);
+    }
+
+    // Giao dịch định kỳ có id cố định theo ngày. Nếu máy thứ hai (vừa có mạng
+    // lại) ghi cùng một kỳ, lệnh đó thành "update" với createdAt khác và phải bị
+    // từ chối cả batch, nếu không số dư sẽ bị cộng trừ hai lần.
+    function keepsRecurringIdentity() {
+      return !('recurringId' in resource.data)
+          || request.resource.data.createdAt == resource.data.createdAt;
     }
 
     // -------------------------------------------------------------------------
@@ -29,7 +38,9 @@ service cloud.firestore {
       // Transactions: validate chặt để chặn amount âm / số thực
       match /transactions/{txId} {
         allow read, delete: if isOwner(uid);
-        allow create, update: if isOwner(uid) && isValidTxWrite();
+        allow create: if isOwner(uid) && isValidTxWrite();
+        allow update: if isOwner(uid) && isValidTxWrite()
+          && keepsRecurringIdentity();
       }
 
       // Các sub-collection khác: owner được đọc/ghi

@@ -1,11 +1,13 @@
 import 'dart:developer' as developer;
+
 import 'package:firebase_app_check/firebase_app_check.dart';
 import 'package:firebase_core/firebase_core.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:quy_dao/app.dart';
-import 'package:quy_dao/core/services/notification_service.dart';
+import 'package:quy_dao/core/services/app_preferences.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 enum AppEnvironment { dev, prod }
 
@@ -15,44 +17,48 @@ Future<void> bootstrap({
 }) async {
   WidgetsFlutterBinding.ensureInitialized();
 
-  try {
-    final options = optionsBuilder();
-    await Firebase.initializeApp(options: options);
+  await _tryStep('Firebase', () async {
+    await Firebase.initializeApp(options: optionsBuilder());
+  });
+  await _tryStep('App Check', () => _activateAppCheck(environment));
 
-    // Kích hoạt Firebase App Check (Play Integrity cho Android, App Attest cho iOS)
-    try {
-      final isDev = environment == AppEnvironment.dev || kDebugMode;
-      await FirebaseAppCheck.instance.activate(
-        providerAndroid: isDev
-            ? const AndroidDebugProvider()
-            : const AndroidPlayIntegrityProvider(),
-        providerApple: isDev
-            ? const AppleDebugProvider()
-            : const AppleAppAttestProvider(),
-      );
-    } catch (e) {
-      developer.log('Firebase App Check warning (non-fatal): $e');
-    }
+  SharedPreferences? storage;
+  await _tryStep('SharedPreferences', () async {
+    storage = await SharedPreferences.getInstance();
+  });
+
+  runApp(
+    ProviderScope(
+      overrides: [
+        appPreferencesProvider.overrideWithValue(AppPreferences(storage)),
+      ],
+      child: const App(),
+    ),
+  );
+}
+
+/// Play Integrity cho Android và App Attest cho iOS; bản debug dùng token debug.
+Future<void> _activateAppCheck(AppEnvironment environment) {
+  final isDebug = environment == AppEnvironment.dev || kDebugMode;
+  return FirebaseAppCheck.instance.activate(
+    providerAndroid: isDebug
+        ? const AndroidDebugProvider()
+        : const AndroidPlayIntegrityProvider(),
+    providerApple: isDebug
+        ? const AppleDebugProvider()
+        : const AppleAppAttestProvider(),
+  );
+}
+
+/// Một dịch vụ khởi tạo lỗi không được chặn app mở lên.
+Future<void> _tryStep(String name, Future<void> Function() step) async {
+  try {
+    await step();
   } catch (error, stackTrace) {
     developer.log(
-      'Firebase initialization warning: $error',
+      'Không khởi tạo được $name',
       error: error,
       stackTrace: stackTrace,
     );
   }
-
-  // Khởi tạo Dịch vụ thông báo cục bộ và lên lịch nhắc nhở 21:00 (NOT-1)
-  try {
-    final notificationService = LocalNotificationService();
-    await notificationService.initialize();
-    await notificationService.scheduleDailyReminder(hour: 21, minute: 0);
-  } catch (error, stackTrace) {
-    developer.log(
-      'NotificationService initialization warning: $error',
-      error: error,
-      stackTrace: stackTrace,
-    );
-  }
-
-  runApp(const ProviderScope(child: App()));
 }

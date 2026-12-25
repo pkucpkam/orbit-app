@@ -1,182 +1,140 @@
-/// Repository hồ sơ người dùng (users/{uid}) và khởi tạo dữ liệu lần đầu.
-///
-/// Khi người dùng tạo tài khoản lần đầu:
-/// 1. Ghi doc users/{uid} với thông tin hồ sơ
-/// 2. Seed danh mục mặc định
-/// 3. Tạo ví đầu tiên (người dùng nhập trong onboarding)
+/// Repository hồ sơ người dùng (`users/{uid}`) và khởi tạo tài khoản mới.
 library;
 
 import 'package:cloud_firestore/cloud_firestore.dart';
-import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-
 import 'package:quy_dao/data/firestore_paths.dart';
+import 'package:quy_dao/data/models/category.dart';
 import 'package:quy_dao/data/models/wallet.dart';
 import 'package:quy_dao/data/repositories/app_providers.dart';
 import 'package:quy_dao/data/repositories/category_repository.dart';
-
-// ---------------------------------------------------------------------------
-// Model hồ sơ người dùng (không cần Freezed vì không cần copyWith phức tạp)
-// ---------------------------------------------------------------------------
+import 'package:quy_dao/data/repositories/offline_write.dart';
+import 'package:quy_dao/data/repositories/wallet_repository.dart';
 
 class UserProfile {
   const UserProfile({
     required this.uid,
     required this.displayName,
-    this.currency = 'VND',
     this.monthStartDay = 1,
-    this.reminderTime = '21:00',
-    this.schemaVersion = 1,
-    this.createdAt,
+    this.reminderTime = defaultReminderTime,
   });
-
-  final String uid;
-  final String displayName;
-  final String currency;
-  final int monthStartDay;
-  final String reminderTime;
-  final int schemaVersion;
-  final DateTime? createdAt;
-
-  Map<String, dynamic> toFirestore() => {
-    'displayName': displayName,
-    'currency': currency,
-    'monthStartDay': monthStartDay,
-    'reminderTime': reminderTime,
-    'schemaVersion': schemaVersion,
-    'createdAt': createdAt != null
-        ? Timestamp.fromDate(createdAt!)
-        : FieldValue.serverTimestamp(),
-  };
 
   factory UserProfile.fromDoc(DocumentSnapshot<Map<String, dynamic>> doc) {
     final data = doc.data()!;
-    DateTime? createdAt;
-    if (data['createdAt'] is Timestamp) {
-      createdAt = (data['createdAt'] as Timestamp).toDate();
-    }
     return UserProfile(
       uid: doc.id,
       displayName: data['displayName'] as String? ?? '',
-      currency: data['currency'] as String? ?? 'VND',
       monthStartDay: data['monthStartDay'] as int? ?? 1,
-      reminderTime: data['reminderTime'] as String? ?? '21:00',
-      schemaVersion: data['schemaVersion'] as int? ?? 1,
-      createdAt: createdAt,
+      reminderTime: data['reminderTime'] as String? ?? defaultReminderTime,
     );
   }
+
+  static const String defaultReminderTime = '21:00';
+
+  /// Giá trị `reminderTime` khi người dùng tắt nhắc nhở.
+  static const String reminderOff = '';
+
+  final String uid;
+  final String displayName;
+  final int monthStartDay;
+
+  /// Giờ nhắc "HH:mm" hoặc [reminderOff].
+  final String reminderTime;
+
+  bool get isReminderEnabled => reminderTime != reminderOff;
 }
 
-// ---------------------------------------------------------------------------
-// Repository Interface
-// ---------------------------------------------------------------------------
-
 abstract interface class UserRepository {
-  /// Stream hồ sơ người dùng hiện tại.
+  /// Hồ sơ người dùng; `null` nghĩa là máy chủ xác nhận chưa có hồ sơ.
   Stream<UserProfile?> watchProfile(String uid);
 
-  /// Cập nhật hồ sơ (displayName, monthStartDay, reminderTime).
-  Future<void> updateProfile(String uid, UserProfile profile);
+  Future<void> updateDisplayName(String uid, String displayName);
 
-  /// Khởi tạo dữ liệu lần đầu sau khi đăng ký:
-  /// - Tạo doc users/{uid}
-  /// - Seed danh mục mặc định
-  /// - Tạo ví đầu tiên
-  Future<void> initializeNewUser({
-    required User firebaseUser,
+  Future<void> updateReminderTime(String uid, String reminderTime);
+
+  /// Tạo hồ sơ, bộ danh mục mặc định và ví đầu tiên trong một batch để không
+  /// bao giờ tồn tại tài khoản khởi tạo dở dang.
+  Future<void> initializeNewUser(
+    String uid, {
+    required String displayName,
     required Wallet firstWallet,
     required int monthStartDay,
   });
 
-  /// Kiểm tra xem người dùng đã có dữ liệu chưa (để quyết định bỏ qua onboarding).
-  Future<bool> isUserInitialized(String uid);
+  /// `true` khi dữ liệu đang hiển thị lấy từ cache vì mất kết nối.
+  Stream<bool> watchIsFromCache(String uid);
 }
-
-// ---------------------------------------------------------------------------
-// Implementation
-// ---------------------------------------------------------------------------
 
 class FirestoreUserRepository implements UserRepository {
-  FirestoreUserRepository({
-    required FirebaseFirestore firestore,
-    required FirestoreCategoryRepository categoryRepo,
-  }) : _firestore = firestore,
-       _categoryRepo = categoryRepo;
+  FirestoreUserRepository(this._firestore);
+
+  static const int _schemaVersion = 1;
 
   final FirebaseFirestore _firestore;
-  final FirestoreCategoryRepository _categoryRepo;
 
-  DocumentReference<Map<String, dynamic>> _userDoc(String uid) =>
-      _firestore.collection(FirestorePaths.users).doc(uid);
-
-  @override
-  Stream<UserProfile?> watchProfile(String uid) => _userDoc(
-    uid,
-  ).snapshots().map((doc) => doc.exists ? UserProfile.fromDoc(doc) : null);
+  DocumentReference<Map<String, dynamic>> _user(String uid) =>
+      _firestore.doc(FirestorePaths.userDoc(uid));
 
   @override
-  Future<void> updateProfile(String uid, UserProfile profile) =>
-      _userDoc(uid).update({
-        'displayName': profile.displayName,
-        'monthStartDay': profile.monthStartDay,
-        'reminderTime': profile.reminderTime,
-      });
+  Stream<UserProfile?> watchProfile(String uid) => _user(uid)
+      .snapshots(includeMetadataChanges: true)
+      // Cache trống không có nghĩa là tài khoản mới: phải đợi máy chủ trả lời,
+      // nếu không người dùng cũ trên máy mới sẽ bị đưa vào bước tạo ví.
+      .where((doc) => doc.exists || !doc.metadata.isFromCache)
+      .map((doc) => doc.exists ? UserProfile.fromDoc(doc) : null);
 
   @override
-  Future<void> initializeNewUser({
-    required User firebaseUser,
+  Stream<bool> watchIsFromCache(String uid) => _user(uid)
+      .snapshots(includeMetadataChanges: true)
+      .map((doc) => doc.metadata.isFromCache)
+      .distinct();
+
+  @override
+  Future<void> updateDisplayName(String uid, String displayName) =>
+      _update(uid, 'displayName', displayName);
+
+  @override
+  Future<void> updateReminderTime(String uid, String reminderTime) =>
+      _update(uid, 'reminderTime', reminderTime);
+
+  Future<void> _update(String uid, String field, Object value) =>
+      commitOfflineFirst(_user(uid).update(<String, dynamic>{field: value}));
+
+  @override
+  Future<void> initializeNewUser(
+    String uid, {
+    required String displayName,
     required Wallet firstWallet,
     required int monthStartDay,
-  }) async {
-    final uid = firebaseUser.uid;
-
-    // 1. Tạo hồ sơ người dùng
-    final profile = UserProfile(
-      uid: uid,
-      displayName:
-          firebaseUser.displayName ?? firebaseUser.email ?? 'Người dùng',
-      monthStartDay: monthStartDay,
-    );
-    await _userDoc(uid).set(profile.toFirestore(), SetOptions(merge: true));
-
-    // 2. Seed danh mục mặc định
-    await _categoryRepo.seedDefaultCategories(uid);
-
-    // 3. Tạo ví đầu tiên
-    final walletRef = _firestore
-        .collection(FirestorePaths.walletsCollection(uid))
-        .doc(firstWallet.id.isEmpty ? null : firstWallet.id);
-
-    await walletRef.set({
-      'name': firstWallet.name,
-      'type': firstWallet.type,
-      'balance': firstWallet.balance,
-      'initialBalance': firstWallet.balance,
-      'archived': false,
-      'order': 0,
-    });
-  }
-
-  @override
-  Future<bool> isUserInitialized(String uid) async {
-    final doc = await _userDoc(uid).get();
-    return doc.exists;
+  }) {
+    final batch = _firestore.batch()
+      ..set(_user(uid), <String, dynamic>{
+        'displayName': displayName,
+        'currency': 'VND',
+        'monthStartDay': monthStartDay,
+        'reminderTime': UserProfile.defaultReminderTime,
+        'schemaVersion': _schemaVersion,
+        'createdAt': FieldValue.serverTimestamp(),
+      })
+      ..set(
+        _firestore.collection(FirestorePaths.walletsCollection(uid)).doc(),
+        newWalletToFirestore(firstWallet),
+      );
+    for (final Category category in defaultCategories) {
+      batch.set(
+        _firestore.doc(FirestorePaths.categoryDoc(uid, category.id)),
+        categoryToFirestore(category),
+      );
+    }
+    return commitOfflineFirst(batch.commit());
   }
 }
 
-// ---------------------------------------------------------------------------
-// Riverpod Providers
-// ---------------------------------------------------------------------------
-
 final userRepositoryProvider = Provider<UserRepository>(
-  (ref) => FirestoreUserRepository(
-    firestore: ref.watch(firestoreProvider),
-    categoryRepo: ref.watch(categoryRepositoryProvider),
-  ),
+  (ref) => FirestoreUserRepository(ref.watch(firestoreProvider)),
   name: 'userRepositoryProvider',
 );
 
-/// Stream hồ sơ người dùng hiện tại.
 final userProfileStreamProvider = StreamProvider.autoDispose<UserProfile?>((
   ref,
 ) {
@@ -184,28 +142,3 @@ final userProfileStreamProvider = StreamProvider.autoDispose<UserProfile?>((
   if (uid == null) return Stream.value(null);
   return ref.watch(userRepositoryProvider).watchProfile(uid);
 }, name: 'userProfileStreamProvider');
-
-/// Tự động khởi tạo dữ liệu cho user nếu chưa có trong Firestore.
-final ensureUserInitializedProvider = FutureProvider.autoDispose<void>((
-  ref,
-) async {
-  final uid = ref.watch(currentUidProvider);
-  if (uid == null) return;
-  final authUser = ref.watch(firebaseAuthProvider)?.currentUser;
-  if (authUser == null) return;
-
-  final userRepo = ref.watch(userRepositoryProvider);
-  final isInit = await userRepo.isUserInitialized(uid);
-  if (!isInit) {
-    await userRepo.initializeNewUser(
-      firebaseUser: authUser,
-      firstWallet: const Wallet(
-        id: '',
-        name: 'Tiền mặt',
-        type: 'cash',
-        balance: 0,
-      ),
-      monthStartDay: 1,
-    );
-  }
-}, name: 'ensureUserInitializedProvider');

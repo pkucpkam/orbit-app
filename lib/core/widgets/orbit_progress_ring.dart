@@ -24,32 +24,36 @@ class OrbitProgressRing extends StatelessWidget {
   Widget build(BuildContext context) {
     final clampedProgress = progress.clamp(0.0, 1.0);
 
-    return TweenAnimationBuilder<double>(
-      tween: Tween<double>(begin: 0.0, end: clampedProgress),
-      duration: const Duration(milliseconds: 600),
-      curve: Curves.easeOutCubic,
-      builder: (context, animatedValue, _) {
-        return SizedBox(
-          width: size,
-          height: size,
-          child: Stack(
-            alignment: Alignment.center,
-            children: <Widget>[
-              CustomPaint(
-                size: Size(size, size),
-                painter: _OrbitRingPainter(
-                  progress: animatedValue,
-                  strokeWidth: strokeWidth,
-                  arcColor: arcColor,
-                  trackColor:
-                      trackColor ?? AppTokens.dustTaupe.withValues(alpha: 0.4),
+    return Semantics(
+      value: '${(clampedProgress * 100).round()}%',
+      child: TweenAnimationBuilder<double>(
+        tween: Tween<double>(begin: 0.0, end: clampedProgress),
+        duration: const Duration(milliseconds: 600),
+        curve: Curves.easeOutCubic,
+        builder: (context, animatedValue, _) {
+          return SizedBox(
+            width: size,
+            height: size,
+            child: Stack(
+              alignment: Alignment.center,
+              children: <Widget>[
+                CustomPaint(
+                  size: Size(size, size),
+                  painter: _OrbitRingPainter(
+                    progress: animatedValue,
+                    strokeWidth: strokeWidth,
+                    arcColor: arcColor,
+                    trackColor:
+                        trackColor ??
+                        AppTokens.dustTaupe.withValues(alpha: 0.4),
+                  ),
                 ),
-              ),
-              if (child != null) ...<Widget>[child!],
-            ],
-          ),
-        );
-      },
+                if (child != null) ...<Widget>[child!],
+              ],
+            ),
+          );
+        },
+      ),
     );
   }
 }

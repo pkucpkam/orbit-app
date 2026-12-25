@@ -113,6 +113,7 @@ MVP gồm 18 chức năng (4 chức năng còn lại để v1.1), mỗi cái có
 | TXN-3 | Chuyển giữa ví | MVP | Không tính vào thu hay chi; tổng số dư các ví không đổi |
 | TXN-4 | Tìm, lọc, phân trang | MVP | Lọc kết hợp được nhiều điều kiện; cuộn mượt với 5.000 giao dịch |
 | TXN-5 | Giao dịch định kỳ (lương, tiền nhà, gói thuê bao) | v1.1 | Tự sinh giao dịch đúng ngày khi mở app, không sinh trùng |
+| TXN-6 | Khoản chi cố định hằng tháng | v1.1 | Liệt kê khoản và hạn trong tháng; tick thì tạo giao dịch chi và trừ ví, bỏ tick thì hoàn lại; sang tháng mới tự về chưa chi |
 | BUD-1 | Dự tính chi theo danh mục từng tháng | MVP | Đặt, sửa được; có `Sao chép từ tháng trước` |
 | BUD-2 | Dự tính thu từng tháng (lương, thu nhập thêm) | MVP | Có dự tính thu tổng và theo nguồn thu |
 | BUD-3 | So sánh dự tính vs thực tế | MVP | Hiện dự tính, thực tế, chênh lệch, phần trăm; cập nhật ngay khi có giao dịch mới |
@@ -192,7 +193,7 @@ users/{uid}                         hồ sơ + cài đặt
   ├─ budgets/{monthKey_categoryId}  dự tính của một danh mục trong một tháng
   ├─ monthSummaries/{monthKey}      tổng hợp tháng (thu, chi, tiết kiệm, theo danh mục)
   ├─ goals/{goalId}                 mục tiêu tiết kiệm
-  ├─ recurring/{recurringId}        giao dịch định kỳ (v1.1)
+  ├─ recurring/{recurringId}        mẫu giao dịch định kỳ
   └─ stats/streak                   streak ghi chép
 ```
 
@@ -200,13 +201,14 @@ users/{uid}                         hồ sơ + cài đặt
 
 | Collection | Trường chính | Ghi chú |
 | --- | --- | --- |
-| `users/{uid}` | `displayName`, `currency` (`VND`), `monthStartDay`, `reminderTime`, `createdAt`, `schemaVersion` | `schemaVersion` để migrate sau này |
+| `users/{uid}` | `displayName`, `currency` (`VND`), `monthStartDay`, `reminderTime` (`HH:mm`), `createdAt`, `schemaVersion` | `reminderTime` rỗng nghĩa là tắt nhắc; `schemaVersion` để migrate sau này |
 | `wallets` | `name`, `type` (`cash` / `bank` / `ewallet`), `balance`, `initialBalance`, `archived`, `order` | `balance` đổi bằng `FieldValue.increment` |
 | `categories` | `name`, `type` (`income` / `expense`), `icon`, `colorToken`, `order`, `archived` | Có giao dịch rồi thì chỉ `archived: true` |
-| `transactions` | `type`, `amount`, `walletId`, `toWalletId?`, `categoryId?`, `goalId?`, `note`, `date`, `monthKey`, `recurringId?`, `createdAt`, `updatedAt` | `amount` luôn là số nguyên dương |
+| `transactions` | `type`, `amount`, `walletId`, `toWalletId?`, `categoryId?`, `goalId?`, `isWithdrawal?`, `note`, `date`, `monthKey`, `recurringId?`, `createdAt`, `updatedAt` | `amount` luôn là số nguyên dương; `isWithdrawal: true` là giao dịch `saving` rút từ mục tiêu về ví, thiếu field nghĩa là gửi |
 | `budgets` | `monthKey`, `categoryId`, `type`, `plannedAmount` | Doc id `2026-10_{categoryId}` nên sửa là ghi đè, không tạo trùng |
 | `monthSummaries` | `totalIncome`, `totalExpense`, `totalSaved`, `byCategory` (map `categoryId` → số tiền), `loggedDays` (mảng ngày có ghi chép), `updatedAt` | Doc id = `monthKey` |
-| `goals` | `name`, `targetAmount`, `savedAmount`, `startDate`, `targetDate`, `icon`, `colorToken`, `status` (`active` / `completed` / `archived`), `milestonesReached` (mảng 25, 50...), `completedAt?` | `savedAmount` là số tổng hợp từ giao dịch `saving` |
+| `goals` | `name`, `targetAmount`, `savedAmount`, `startDate`, `targetDate`, `icon`, `colorToken`, `status` (`active` / `completed` / `archived`), `milestonesReached` (mảng 25, 50...), `completedAt?` | `savedAmount` là số tổng hợp từ giao dịch `saving`, cộng số đã có sẵn nhập lúc tạo |
+| `recurring` | `type` (`income` / `expense`), `amount`, `walletId`, `categoryId`, `note`, `frequency` (`weekly` / `monthly` / `yearly`), `startDate`, `nextDate`, `active`, `dueDay?` | Giao dịch sinh ra có id `{recurringId}_{YYYY-MM-DD}` để không trùng. Có `dueDay` (1–31) là khoản cố định: không tự ghi, trạng thái đã chi suy ra từ giao dịch của tháng có cùng `recurringId` |
 | `stats/streak` | `currentStreak`, `longestStreak`, `lastLogDate` | Chỉ để cache, tính lại được từ `loggedDays` |
 
 **Ví dụ document giao dịch gửi tiết kiệm**
@@ -230,8 +232,10 @@ users/{uid}                         hồ sơ + cài đặt
 - Dùng `WriteBatch` chứ không dùng `runTransaction`, vì batch vẫn xếp hàng ghi được khi offline, còn transaction cần có mạng.
 - `increment` cộng được từ nhiều thiết bị mà không ghi đè nhau.
 - Sửa giao dịch = trừ ngược tác động của bản cũ + cộng tác động của bản mới trong cùng batch. Xóa = chỉ trừ ngược.
-- Streak tính phía client từ `loggedDays` của tháng này và tháng trước. Xóa giao dịch không gỡ ngày khỏi `loggedDays` (chấp nhận được).
+- Streak tính phía client từ `loggedDays` của mọi tháng để có đúng kỷ lục dài nhất. Xóa giao dịch không gỡ ngày khỏi `loggedDays` (chấp nhận được).
 - Cột mốc: sau khi ghi, client so `savedAmount / targetAmount` với `milestonesReached`; nếu có mốc mới thì `arrayUnion` mốc đó và hiện chúc mừng.
+- `byCategory` phải ghi bằng map lồng nhau: `set(merge: true)` coi khóa `byCategory.x` là tên field chứ không phải đường dẫn.
+- Đổi `monthStartDay` thì tính lại `monthKey` của mọi giao dịch và dựng lại `monthSummaries` (cần có mạng).
 - Mỗi batch tối đa khoảng 6 thao tác, xa mức giới hạn 500.
 
 Firestore có truy vấn tổng hợp `sum()`, nhưng Tổng quan mở rất thường xuyên nên đọc một doc `monthSummaries` rẻ và nhanh hơn nhiều so với cộng hàng trăm giao dịch mỗi lần mở.

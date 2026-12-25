@@ -1,39 +1,40 @@
-import 'package:firebase_auth/firebase_auth.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:quy_dao/core/strings/app_strings.dart';
+import 'package:quy_dao/core/theme/app_text_styles.dart';
 import 'package:quy_dao/core/theme/app_tokens.dart';
+import 'package:quy_dao/core/widgets/app_sheet.dart';
+import 'package:quy_dao/core/widgets/feedback.dart';
+import 'package:quy_dao/core/widgets/form_fields.dart';
 import 'package:quy_dao/core/widgets/pill_button.dart';
-import 'package:quy_dao/data/models/wallet.dart';
-import 'package:quy_dao/data/repositories/app_providers.dart';
 import 'package:quy_dao/data/repositories/auth_repository.dart';
-import 'package:quy_dao/data/repositories/user_repository.dart';
+import 'package:quy_dao/features/auth/application/auth_error_message.dart';
 
-/// Modal quản lý xác thực người dùng (Google, Email, Khách, Đăng xuất).
+enum _AuthStep { methods, signIn, signUp }
+
+/// Chọn cách đăng nhập (AUTH-1). Với [isLinkingGuest], tài khoản khách được
+/// nâng cấp tại chỗ và giữ nguyên dữ liệu.
 class AuthSheet extends ConsumerStatefulWidget {
-  const AuthSheet({super.key});
+  const AuthSheet({super.key, this.isLinkingGuest = false});
 
-  static Future<void> show(BuildContext context) {
-    return showModalBottomSheet<void>(
-      context: context,
-      isScrollControlled: true,
-      backgroundColor: Colors.transparent,
-      builder: (_) => const AuthSheet(),
-    );
-  }
+  final bool isLinkingGuest;
 
   @override
   ConsumerState<AuthSheet> createState() => _AuthSheetState();
 }
 
 class _AuthSheetState extends ConsumerState<AuthSheet> {
-  bool _isLoading = false;
-  bool _showEmailForm = false;
-  bool _isSignUp = false;
+  static const int _minPasswordLength = 6;
 
   final _emailController = TextEditingController();
   final _passwordController = TextEditingController();
+  _AuthStep _step = _AuthStep.methods;
+  bool _isLoading = false;
+  bool _isPasswordVisible = false;
   String? _errorMessage;
+
+  AuthRepository get _auth => ref.read(authRepositoryProvider);
 
   @override
   void dispose() {
@@ -42,370 +43,204 @@ class _AuthSheetState extends ConsumerState<AuthSheet> {
     super.dispose();
   }
 
-  Future<void> _handlePostSignIn(UserCredential cred) async {
-    final user = cred.user;
-    if (user == null) return;
-
-    final userRepo = ref.read(userRepositoryProvider);
-    final isInitialized = await userRepo.isUserInitialized(user.uid);
-    if (!isInitialized) {
-      await userRepo.initializeNewUser(
-        firebaseUser: user,
-        firstWallet: const Wallet(
-          id: '',
-          name: 'Tiền mặt',
-          type: 'cash',
-          balance: 0,
-        ),
-        monthStartDay: 1,
-      );
-    }
-  }
-
-  String _parseAuthError(Object error) {
-    if (error is FirebaseAuthException) {
-      switch (error.code) {
-        case 'operation-not-allowed':
-          return AppStrings.authOperationNotAllowed;
-        case 'weak-password':
-          return AppStrings.authWeakPassword;
-        case 'email-already-in-use':
-          return AppStrings.authEmailInUse;
-        case 'invalid-email':
-          return AppStrings.authInvalidEmail;
-        case 'user-not-found':
-          return AppStrings.authUserNotFound;
-        case 'wrong-password':
-        case 'invalid-credential':
-          return AppStrings.authWrongPassword;
-        case 'network-request-failed':
-          return AppStrings.authNetworkError;
-        default:
-          final msg = error.message ?? '';
-          if (msg.contains('CONFIGURATION_NOT_FOUND') ||
-              error.toString().contains('CONFIGURATION_NOT_FOUND')) {
-            return AppStrings.authConfigNotFound;
-          }
-          return msg.isNotEmpty ? msg : AppStrings.authUnknownError;
-      }
-    }
-    final str = error.toString();
-    if (str.contains('CONFIGURATION_NOT_FOUND')) {
-      return AppStrings.authConfigNotFound;
-    }
-    if (str.contains('GoogleSignInException')) {
-      return AppStrings.authGoogleFailed;
-    }
-    return str;
-  }
-
-  Future<void> _signInWithGoogle() async {
+  /// Chạy [action], hiện lỗi trong sheet hoặc đóng sheet khi thành công.
+  Future<void> _run(
+    Future<void> Function() action, {
+    String? successMessage,
+  }) async {
+    final messenger = ScaffoldMessenger.of(context);
     setState(() {
       _isLoading = true;
       _errorMessage = null;
     });
     try {
-      final cred = await ref.read(authRepositoryProvider).signInWithGoogle();
-      await _handlePostSignIn(cred);
-      if (mounted) Navigator.of(context).pop();
-    } catch (e) {
-      if (mounted) {
-        setState(() => _errorMessage = _parseAuthError(e));
-      }
+      await action();
+      if (mounted) closeSheet(context);
+      if (successMessage != null) showNoticeOn(messenger, successMessage);
+    } catch (error) {
+      if (mounted) setState(() => _errorMessage = authErrorMessage(error));
     } finally {
       if (mounted) setState(() => _isLoading = false);
     }
   }
 
-  Future<void> _signInAnonymously() async {
-    setState(() {
-      _isLoading = true;
-      _errorMessage = null;
-    });
-    try {
-      final cred = await ref.read(authRepositoryProvider).signInAnonymously();
-      await _handlePostSignIn(cred);
-      if (mounted) Navigator.of(context).pop();
-    } catch (e) {
-      if (mounted) {
-        setState(() => _errorMessage = _parseAuthError(e));
-      }
-    } finally {
-      if (mounted) setState(() => _isLoading = false);
-    }
-  }
-
-  Future<void> _submitEmailAuth() async {
+  void _submitEmail() {
     final email = _emailController.text.trim();
-    final password = _passwordController.text.trim();
+    // Không trim mật khẩu: khoảng trắng là ký tự hợp lệ.
+    final password = _passwordController.text;
+    final isSignUp = _step == _AuthStep.signUp;
+    final error = switch (null) {
+      _ when email.isEmpty => AppStrings.enterEmail,
+      _ when password.isEmpty => AppStrings.enterPassword,
+      _ when isSignUp && password.length < _minPasswordLength =>
+        AppStrings.passwordMinLength,
+      _ => null,
+    };
+    if (error != null) {
+      setState(() => _errorMessage = error);
+      return;
+    }
+    _run(
+      () => isSignUp
+          ? _auth.createWithEmail(email: email, password: password)
+          : _auth.signInWithEmail(email: email, password: password),
+    );
+  }
 
+  void _resetPassword() {
+    final email = _emailController.text.trim();
     if (email.isEmpty) {
       setState(() => _errorMessage = AppStrings.enterEmail);
       return;
     }
-    if (password.isEmpty) {
-      setState(() => _errorMessage = AppStrings.enterPassword);
-      return;
-    }
-    if (_isSignUp && password.length < 6) {
-      setState(() => _errorMessage = AppStrings.passwordMinLength);
-      return;
-    }
-
-    setState(() {
-      _isLoading = true;
-      _errorMessage = null;
-    });
-    try {
-      final authRepo = ref.read(authRepositoryProvider);
-      final cred = _isSignUp
-          ? await authRepo.createWithEmail(email: email, password: password)
-          : await authRepo.signInWithEmail(email: email, password: password);
-      await _handlePostSignIn(cred);
-      if (mounted) Navigator.of(context).pop();
-    } catch (e) {
-      if (mounted) {
-        setState(() => _errorMessage = _parseAuthError(e));
-      }
-    } finally {
-      if (mounted) setState(() => _isLoading = false);
-    }
+    _run(
+      () => _auth.sendPasswordResetEmail(email),
+      successMessage: AppStrings.passwordResetSent,
+    );
   }
 
-  Future<void> _signOut() async {
-    setState(() => _isLoading = true);
-    try {
-      await ref.read(authRepositoryProvider).signOut();
-      if (mounted) Navigator.of(context).pop();
-    } finally {
-      if (mounted) setState(() => _isLoading = false);
-    }
-  }
+  void _goTo(_AuthStep step) => setState(() {
+    _step = step;
+    _errorMessage = null;
+  });
 
   @override
   Widget build(BuildContext context) {
-    final currentUser = ref.watch(firebaseAuthProvider)?.currentUser;
+    return AppSheet(
+      title: widget.isLinkingGuest
+          ? AppStrings.linkGuestTitle
+          : AppStrings.loginTitle,
+      children: <Widget>[
+        Text(
+          widget.isLinkingGuest
+              ? AppStrings.linkGuestSubtitle
+              : AppStrings.loginSubtitle,
+          style: AppTextStyles.body,
+        ),
+        const SizedBox(height: AppTokens.space20),
+        InlineError(_errorMessage),
+        if (_step == _AuthStep.methods) ..._methods() else ..._emailForm(),
+      ],
+    );
+  }
 
-    return Container(
-      decoration: const BoxDecoration(
-        color: AppTokens.canvasCream,
-        borderRadius: BorderRadius.vertical(
-          top: Radius.circular(AppTokens.radiusSheet),
+  List<Widget> _methods() {
+    final hasApple = defaultTargetPlatform == TargetPlatform.iOS;
+    return <Widget>[
+      PillButton(
+        label: AppStrings.signInWithGoogle,
+        icon: Icons.g_mobiledata_rounded,
+        fullWidth: true,
+        isLoading: _isLoading,
+        onPressed: () => _run(_auth.signInWithGoogle),
+      ),
+      const SizedBox(height: AppTokens.space12),
+      if (hasApple) ...<Widget>[
+        PillButton(
+          label: AppStrings.signInWithApple,
+          icon: Icons.apple_rounded,
+          fullWidth: true,
+          onPressed: _isLoading ? null : () => _run(_auth.signInWithApple),
+        ),
+        const SizedBox(height: AppTokens.space12),
+      ],
+      PillButton(
+        label: AppStrings.continueWithEmail,
+        icon: Icons.email_outlined,
+        variant: PillButtonVariant.secondary,
+        fullWidth: true,
+        onPressed: _isLoading
+            ? null
+            : () => _goTo(
+                widget.isLinkingGuest ? _AuthStep.signUp : _AuthStep.signIn,
+              ),
+      ),
+      if (!widget.isLinkingGuest) ...<Widget>[
+        const SizedBox(height: AppTokens.space12),
+        PillButton(
+          label: AppStrings.continueAsGuest,
+          variant: PillButtonVariant.text,
+          fullWidth: true,
+          onPressed: _isLoading ? null : () => _run(_auth.signInAnonymously),
+        ),
+      ],
+    ];
+  }
+
+  List<Widget> _emailForm() {
+    final isSignUp = _step == _AuthStep.signUp;
+    return <Widget>[
+      AutofillGroup(
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: <Widget>[
+            const FieldLabel(AppStrings.email),
+            TextField(
+              controller: _emailController,
+              keyboardType: TextInputType.emailAddress,
+              autofillHints: const <String>[AutofillHints.email],
+              textInputAction: TextInputAction.next,
+            ),
+            const FieldLabel(AppStrings.password),
+            TextField(
+              controller: _passwordController,
+              obscureText: !_isPasswordVisible,
+              autofillHints: <String>[
+                if (isSignUp)
+                  AutofillHints.newPassword
+                else
+                  AutofillHints.password,
+              ],
+              onSubmitted: (_) => _submitEmail(),
+              decoration: InputDecoration(
+                suffixIcon: IconButton(
+                  tooltip: AppStrings.togglePassword,
+                  onPressed: () =>
+                      setState(() => _isPasswordVisible = !_isPasswordVisible),
+                  icon: Icon(
+                    _isPasswordVisible
+                        ? Icons.visibility_off_outlined
+                        : Icons.visibility_outlined,
+                  ),
+                ),
+              ),
+            ),
+          ],
         ),
       ),
-      padding: EdgeInsets.only(
-        top: AppTokens.space24,
-        left: AppTokens.space24,
-        right: AppTokens.space24,
-        bottom: MediaQuery.of(context).viewInsets.bottom + AppTokens.space32,
-      ),
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: <Widget>[
-          // Thanh kéo
-          Center(
-            child: Container(
-              width: 36.0,
-              height: 4.0,
-              margin: const EdgeInsets.only(bottom: AppTokens.space20),
-              decoration: BoxDecoration(
-                color: AppTokens.dustTaupe,
-                borderRadius: BorderRadius.circular(2.0),
-              ),
-            ),
+      if (!isSignUp)
+        Align(
+          alignment: Alignment.centerRight,
+          child: TextButton(
+            onPressed: _isLoading ? null : _resetPassword,
+            child: const Text(AppStrings.forgotPassword),
           ),
-
-          if (currentUser != null) ...<Widget>[
-            // Đã đăng nhập: Thông tin hồ sơ & Đăng xuất
-            Row(
-              children: <Widget>[
-                Container(
-                  width: 52.0,
-                  height: 52.0,
-                  decoration: BoxDecoration(
-                    color: AppTokens.orbitOrange,
-                    shape: BoxShape.circle,
-                    border: Border.all(color: AppTokens.dustTaupe, width: 1.5),
-                  ),
-                  alignment: Alignment.center,
-                  child: Text(
-                    (currentUser.displayName ?? currentUser.email ?? 'U')[0]
-                        .toUpperCase(),
-                    style: const TextStyle(
-                      fontFamily: AppTokens.fontFamilyPrimary,
-                      fontWeight: AppTokens.weightBold,
-                      fontSize: 22.0,
-                      color: AppTokens.white,
-                    ),
-                  ),
-                ),
-                const SizedBox(width: AppTokens.space16),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: <Widget>[
-                      Text(
-                        currentUser.displayName?.isNotEmpty == true
-                            ? currentUser.displayName!
-                            : (currentUser.isAnonymous
-                                  ? 'Tài khoản Khách'
-                                  : 'Người dùng'),
-                        style: const TextStyle(
-                          fontFamily: AppTokens.fontFamilyPrimary,
-                          fontSize: 18.0,
-                          fontWeight: AppTokens.weightMedium,
-                          color: AppTokens.inkBlack,
-                        ),
-                      ),
-                      const SizedBox(height: 2.0),
-                      Text(
-                        currentUser.email ??
-                            'UID: ${currentUser.uid.substring(0, 8)}...',
-                        style: const TextStyle(
-                          fontSize: 13.0,
-                          color: AppTokens.slateGray,
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-              ],
-            ),
-            const SizedBox(height: AppTokens.space24),
-            PillButton(
-              label: AppStrings.signOut,
-              onPressed: _isLoading ? null : _signOut,
-              variant: PillButtonVariant.secondary,
-              fullWidth: true,
-            ),
-          ] else ...<Widget>[
-            // Chưa đăng nhập: Form chọn đăng nhập
-            const Text(
-              AppStrings.loginTitle,
-              style: TextStyle(
-                fontFamily: AppTokens.fontFamilyPrimary,
-                fontSize: 20.0,
-                fontWeight: AppTokens.weightBold,
-                color: AppTokens.inkBlack,
-                letterSpacing: -0.4,
+        ),
+      const SizedBox(height: AppTokens.space16),
+      PillButton(
+        label: isSignUp ? AppStrings.createAccount : AppStrings.signIn,
+        fullWidth: true,
+        isLoading: _isLoading,
+        onPressed: _submitEmail,
+      ),
+      const SizedBox(height: AppTokens.space8),
+      Row(
+        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+        children: <Widget>[
+          TextButton(
+            onPressed: () => _goTo(_AuthStep.methods),
+            child: const Text(AppStrings.previousStep),
+          ),
+          if (!widget.isLinkingGuest)
+            TextButton(
+              onPressed: () =>
+                  _goTo(isSignUp ? _AuthStep.signIn : _AuthStep.signUp),
+              child: Text(
+                isSignUp ? AppStrings.haveAccount : AppStrings.createAccount,
               ),
             ),
-            const SizedBox(height: 4.0),
-            const Text(
-              AppStrings.loginSubtitle,
-              style: TextStyle(fontSize: 13.5, color: AppTokens.slateGray),
-            ),
-            const SizedBox(height: AppTokens.space20),
-
-            if (_errorMessage != null) ...<Widget>[
-              Container(
-                padding: const EdgeInsets.all(AppTokens.space12),
-                margin: const EdgeInsets.only(bottom: AppTokens.space16),
-                decoration: BoxDecoration(
-                  color: AppTokens.signalOrange.withValues(alpha: 0.1),
-                  borderRadius: BorderRadius.circular(AppTokens.radiusButton),
-                ),
-                child: Text(
-                  _errorMessage!,
-                  style: const TextStyle(
-                    fontSize: 13.0,
-                    color: AppTokens.signalOrange,
-                  ),
-                ),
-              ),
-            ],
-
-            if (!_showEmailForm) ...<Widget>[
-              // Đăng nhập Google
-              PillButton(
-                label: AppStrings.signInWithGoogle,
-                onPressed: _isLoading ? null : _signInWithGoogle,
-                variant: PillButtonVariant.primary,
-                icon: const Icon(Icons.g_mobiledata, size: 26.0),
-                fullWidth: true,
-              ),
-              const SizedBox(height: AppTokens.space12),
-
-              // Đăng nhập Email
-              PillButton(
-                label: AppStrings.signInWithEmail,
-                onPressed: () => setState(() => _showEmailForm = true),
-                variant: PillButtonVariant.secondary,
-                icon: const Icon(Icons.email_outlined, size: 18.0),
-                fullWidth: true,
-              ),
-              const SizedBox(height: AppTokens.space12),
-
-              // Đăng nhập Khách
-              PillButton(
-                label: AppStrings.continueAsGuest,
-                onPressed: _isLoading ? null : _signInAnonymously,
-                variant: PillButtonVariant.text,
-                fullWidth: true,
-              ),
-            ] else ...<Widget>[
-              // Form nhập Email & Mật khẩu
-              TextField(
-                controller: _emailController,
-                keyboardType: TextInputType.emailAddress,
-                decoration: InputDecoration(
-                  labelText: AppStrings.email,
-                  filled: true,
-                  fillColor: AppTokens.white,
-                  border: OutlineInputBorder(
-                    borderRadius: BorderRadius.circular(AppTokens.radiusInput),
-                  ),
-                ),
-              ),
-              const SizedBox(height: AppTokens.space12),
-              TextField(
-                controller: _passwordController,
-                obscureText: true,
-                decoration: InputDecoration(
-                  labelText: AppStrings.password,
-                  filled: true,
-                  fillColor: AppTokens.white,
-                  border: OutlineInputBorder(
-                    borderRadius: BorderRadius.circular(AppTokens.radiusInput),
-                  ),
-                ),
-              ),
-              const SizedBox(height: AppTokens.space16),
-              PillButton(
-                label: _isSignUp
-                    ? AppStrings.createAccount
-                    : AppStrings.signInWithEmail,
-                onPressed: _isLoading ? null : _submitEmailAuth,
-                variant: PillButtonVariant.primary,
-                fullWidth: true,
-              ),
-              const SizedBox(height: AppTokens.space8),
-              Row(
-                mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                children: <Widget>[
-                  TextButton(
-                    onPressed: () => setState(() => _isSignUp = !_isSignUp),
-                    child: Text(
-                      _isSignUp
-                          ? AppStrings.signInWithEmail
-                          : AppStrings.createAccount,
-                      style: const TextStyle(color: AppTokens.inkBlack),
-                    ),
-                  ),
-                  TextButton(
-                    onPressed: () => setState(() => _showEmailForm = false),
-                    child: const Text(
-                      AppStrings.cancel,
-                      style: TextStyle(color: AppTokens.slateGray),
-                    ),
-                  ),
-                ],
-              ),
-            ],
-          ],
         ],
       ),
-    );
+    ];
   }
 }

@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
+import 'package:quy_dao/core/router/app_routes.dart';
 import 'package:quy_dao/core/strings/app_strings.dart';
 import 'package:quy_dao/core/theme/app_tokens.dart';
 
@@ -53,7 +54,7 @@ class _GuideScreenState extends State<GuideScreen> {
       if (context.canPop()) {
         context.pop();
       } else {
-        context.go('/overview');
+        context.go(AppRoutes.overview);
       }
     }
   }
@@ -79,7 +80,6 @@ class _GuideScreenState extends State<GuideScreen> {
         title: const Text(
           AppStrings.userGuide,
           style: TextStyle(
-            fontFamily: AppTokens.fontFamilyPrimary,
             fontSize: 18.0,
             fontWeight: AppTokens.weightMedium,
             color: AppTokens.inkBlack,
@@ -91,7 +91,7 @@ class _GuideScreenState extends State<GuideScreen> {
             if (context.canPop()) {
               context.pop();
             } else {
-              context.go('/overview');
+              context.go(AppRoutes.overview);
             }
           },
         ),
@@ -102,13 +102,12 @@ class _GuideScreenState extends State<GuideScreen> {
                 if (context.canPop()) {
                   context.pop();
                 } else {
-                  context.go('/overview');
+                  context.go(AppRoutes.overview);
                 }
               },
               child: const Text(
                 AppStrings.skipGuide,
                 style: TextStyle(
-                  fontFamily: AppTokens.fontFamilyPrimary,
                   fontSize: 14.0,
                   fontWeight: AppTokens.weightMedium,
                   color: AppTokens.slateGray,
@@ -185,7 +184,6 @@ class _GuideScreenState extends State<GuideScreen> {
         child: Text(
           title,
           style: TextStyle(
-            fontFamily: AppTokens.fontFamilyPrimary,
             fontSize: 13.5,
             fontWeight: isSelected
                 ? AppTokens.weightMedium
@@ -309,7 +307,6 @@ class _GuideScreenState extends State<GuideScreen> {
                         child: const Text(
                           AppStrings.previousStep,
                           style: TextStyle(
-                            fontFamily: AppTokens.fontFamilyPrimary,
                             fontWeight: AppTokens.weightMedium,
                             color: AppTokens.inkBlack,
                           ),
@@ -338,7 +335,6 @@ class _GuideScreenState extends State<GuideScreen> {
                             ? AppStrings.getStarted
                             : AppStrings.nextStep,
                         style: const TextStyle(
-                          fontFamily: AppTokens.fontFamilyPrimary,
                           fontWeight: AppTokens.weightMedium,
                         ),
                       ),
@@ -396,7 +392,6 @@ class _GuideScreenState extends State<GuideScreen> {
             child: Text(
               badge,
               style: const TextStyle(
-                fontFamily: AppTokens.fontFamilyPrimary,
                 fontSize: 12.0,
                 fontWeight: AppTokens.weightMedium,
                 color: AppTokens.orbitOrange,
@@ -409,7 +404,6 @@ class _GuideScreenState extends State<GuideScreen> {
           Text(
             title,
             style: const TextStyle(
-              fontFamily: AppTokens.fontFamilyPrimary,
               fontSize: 22.0,
               fontWeight: AppTokens.weightMedium,
               color: AppTokens.inkBlack,
@@ -422,7 +416,6 @@ class _GuideScreenState extends State<GuideScreen> {
           Text(
             description,
             style: const TextStyle(
-              fontFamily: AppTokens.fontFamilyPrimary,
               fontSize: 14.5,
               height: 1.5,
               color: AppTokens.charcoal,
@@ -451,7 +444,6 @@ class _GuideScreenState extends State<GuideScreen> {
                   child: Text(
                     tip,
                     style: const TextStyle(
-                      fontFamily: AppTokens.fontFamilyPrimary,
                       fontSize: 13.0,
                       height: 1.4,
                       color: AppTokens.slateGray,
@@ -501,9 +493,8 @@ class _GuideScreenState extends State<GuideScreen> {
               border: Border.all(color: AppTokens.dustTaupe, width: 1.0),
             ),
             child: const Text(
-              'Chi được mỗi ngày: 250.000 đ',
+              AppStrings.guidePreviewDaily,
               style: TextStyle(
-                fontFamily: AppTokens.fontFamilyPrimary,
                 fontSize: 12.5,
                 fontWeight: AppTokens.weightMedium,
                 color: AppTokens.inkBlack,
@@ -558,9 +549,8 @@ class _GuideScreenState extends State<GuideScreen> {
                 Icon(Icons.add_rounded, color: AppTokens.white, size: 18.0),
                 SizedBox(width: AppTokens.space4),
                 Text(
-                  'Thêm trong 5 giây',
+                  AppStrings.guidePreviewQuickAdd,
                   style: TextStyle(
-                    fontFamily: AppTokens.fontFamilyPrimary,
                     fontSize: 12.0,
                     fontWeight: AppTokens.weightMedium,
                     color: AppTokens.white,
@@ -597,7 +587,6 @@ class _GuideScreenState extends State<GuideScreen> {
           Text(
             label,
             style: TextStyle(
-              fontFamily: AppTokens.fontFamilyPrimary,
               fontSize: 12.0,
               fontWeight: AppTokens.weightMedium,
               color: color,
@@ -614,19 +603,19 @@ class _GuideScreenState extends State<GuideScreen> {
         mainAxisAlignment: MainAxisAlignment.center,
         children: <Widget>[
           _buildMiniBudgetBar(
-            name: 'Ăn uống',
+            name: AppStrings.guidePreviewFood,
             percent: 0.65,
             color: AppTokens.orbitOrange,
           ),
           const SizedBox(height: AppTokens.space12),
           _buildMiniBudgetBar(
-            name: 'Di chuyển',
+            name: AppStrings.guidePreviewTransport,
             percent: 0.35,
             color: AppTokens.linkBlue,
           ),
           const SizedBox(height: AppTokens.space12),
           _buildMiniBudgetBar(
-            name: 'Mua sắm',
+            name: AppStrings.guidePreviewShopping,
             percent: 0.82,
             color: AppTokens.semanticBudgetWarning,
             isWarning: true,
@@ -650,16 +639,11 @@ class _GuideScreenState extends State<GuideScreen> {
           children: <Widget>[
             Text(
               name,
-              style: const TextStyle(
-                fontFamily: AppTokens.fontFamilyPrimary,
-                fontSize: 12.0,
-                color: AppTokens.charcoal,
-              ),
+              style: const TextStyle(fontSize: 12.0, color: AppTokens.charcoal),
             ),
             Text(
               '${(percent * 100).toInt()}%',
               style: TextStyle(
-                fontFamily: AppTokens.fontFamilyPrimary,
                 fontSize: 12.0,
                 fontWeight: AppTokens.weightMedium,
                 color: isWarning ? AppTokens.semanticBudgetWarning : color,
@@ -720,7 +704,6 @@ class _GuideScreenState extends State<GuideScreen> {
       child: Text(
         label,
         style: TextStyle(
-          fontFamily: AppTokens.fontFamilyPrimary,
           fontSize: 11.0,
           fontWeight: AppTokens.weightMedium,
           color: (isReached || isTarget)
@@ -773,9 +756,8 @@ class _GuideScreenState extends State<GuideScreen> {
                   ),
                   SizedBox(width: 4.0),
                   Text(
-                    'Thu nhập: 15.000.000 đ',
+                    AppStrings.guidePreviewIncome,
                     style: TextStyle(
-                      fontFamily: AppTokens.fontFamilyPrimary,
                       fontSize: 11.5,
                       fontWeight: AppTokens.weightMedium,
                       color: AppTokens.charcoal,
@@ -793,9 +775,8 @@ class _GuideScreenState extends State<GuideScreen> {
                   ),
                   SizedBox(width: 4.0),
                   Text(
-                    'Chi tiêu: 8.500.000 đ',
+                    AppStrings.guidePreviewExpense,
                     style: TextStyle(
-                      fontFamily: AppTokens.fontFamilyPrimary,
                       fontSize: 11.5,
                       fontWeight: AppTokens.weightMedium,
                       color: AppTokens.charcoal,
@@ -825,45 +806,40 @@ class _GuideScreenState extends State<GuideScreen> {
         _buildHandbookCard(
           icon: Icons.radar_rounded,
           iconColor: AppTokens.orbitOrange,
-          title: 'Vòng Quỹ Đạo & Hạn mức ngày',
-          content:
-              'Vòng quỹ đạo đối chiếu thời gian đã trôi qua với tiến độ chi tiêu thực tế. Bạn luôn biết được số tiền chi tiêu an toàn cho mỗi ngày còn lại.',
+          title: AppStrings.handbook1Title,
+          content: AppStrings.handbook1Body,
         ),
         const SizedBox(height: AppTokens.space12),
 
         _buildHandbookCard(
           icon: Icons.add_circle_outline_rounded,
           iconColor: AppTokens.semanticIncome,
-          title: 'Ghi chép Thu - Chi - Chuyển ví',
-          content:
-              'Phân loại nguồn tiền rõ ràng giữa Tiền mặt, Ngân hàng, Ví điện tử. Mọi giao dịch được ghi nhận trong 1 batch đồng nhất đảm bảo số dư luôn chuẩn xác.',
+          title: AppStrings.handbook2Title,
+          content: AppStrings.handbook2Body,
         ),
         const SizedBox(height: AppTokens.space12),
 
         _buildHandbookCard(
           icon: Icons.pie_chart_outline_rounded,
           iconColor: AppTokens.linkBlue,
-          title: 'Ngân sách & Sao chép nhanh',
-          content:
-              'Lập kế hoạch chi tiêu theo danh mục đầu tháng. Sử dụng tính năng "Sao chép từ tháng trước" để tiết kiệm thời gian lên ngân sách định kỳ.',
+          title: AppStrings.handbook3Title,
+          content: AppStrings.handbook3Body,
         ),
         const SizedBox(height: AppTokens.space12),
 
         _buildHandbookCard(
           icon: Icons.savings_outlined,
           iconColor: AppTokens.brandYellow,
-          title: 'Tích lũy & 4 Cột mốc Quỹ đạo',
-          content:
-              'Theo dõi hành trình hoàn thành mục tiêu tài chính tại các mốc 25%, 50%, 75% và 100%. Ứng dụng tự tính số tiền cần tích lũy mỗi tháng.',
+          title: AppStrings.handbook4Title,
+          content: AppStrings.handbook4Body,
         ),
         const SizedBox(height: AppTokens.space12),
 
         _buildHandbookCard(
           icon: Icons.analytics_outlined,
           iconColor: AppTokens.inkBlack,
-          title: 'Báo cáo & Xu hướng chi tiêu',
-          content:
-              'Trực quan hóa tỷ trọng các danh mục chi nhiều nhất và dòng tiền thuần theo chu kỳ Tháng, Quý, Năm để tối ưu tài chính cá nhân.',
+          title: AppStrings.handbook5Title,
+          content: AppStrings.handbook5Body,
         ),
         const SizedBox(height: AppTokens.space24),
 
@@ -873,7 +849,6 @@ class _GuideScreenState extends State<GuideScreen> {
           child: Text(
             AppStrings.faqSectionTitle,
             style: TextStyle(
-              fontFamily: AppTokens.fontFamilyPrimary,
               fontSize: 16.0,
               fontWeight: AppTokens.weightMedium,
               color: AppTokens.inkBlack,
@@ -919,7 +894,7 @@ class _GuideScreenState extends State<GuideScreen> {
               if (context.canPop()) {
                 context.pop();
               } else {
-                context.go('/overview');
+                context.go(AppRoutes.overview);
               }
             },
             style: ElevatedButton.styleFrom(
@@ -933,10 +908,7 @@ class _GuideScreenState extends State<GuideScreen> {
             ),
             child: const Text(
               AppStrings.getStarted,
-              style: TextStyle(
-                fontFamily: AppTokens.fontFamilyPrimary,
-                fontWeight: AppTokens.weightMedium,
-              ),
+              style: TextStyle(fontWeight: AppTokens.weightMedium),
             ),
           ),
         ),
@@ -980,7 +952,6 @@ class _GuideScreenState extends State<GuideScreen> {
                 Text(
                   title,
                   style: const TextStyle(
-                    fontFamily: AppTokens.fontFamilyPrimary,
                     fontSize: 15.0,
                     fontWeight: AppTokens.weightMedium,
                     color: AppTokens.inkBlack,
@@ -990,7 +961,6 @@ class _GuideScreenState extends State<GuideScreen> {
                 Text(
                   content,
                   style: const TextStyle(
-                    fontFamily: AppTokens.fontFamilyPrimary,
                     fontSize: 13.0,
                     height: 1.45,
                     color: AppTokens.charcoal,
@@ -1043,7 +1013,6 @@ class _GuideScreenState extends State<GuideScreen> {
           title: Text(
             question,
             style: const TextStyle(
-              fontFamily: AppTokens.fontFamilyPrimary,
               fontSize: 14.0,
               fontWeight: AppTokens.weightMedium,
               color: AppTokens.inkBlack,
@@ -1059,7 +1028,6 @@ class _GuideScreenState extends State<GuideScreen> {
             Text(
               answer,
               style: const TextStyle(
-                fontFamily: AppTokens.fontFamilyPrimary,
                 fontSize: 13.0,
                 height: 1.45,
                 color: AppTokens.slateGray,

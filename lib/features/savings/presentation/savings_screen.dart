@@ -1,383 +1,209 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
+import 'package:quy_dao/core/router/app_routes.dart';
 import 'package:quy_dao/core/strings/app_strings.dart';
+import 'package:quy_dao/core/theme/app_text_styles.dart';
 import 'package:quy_dao/core/theme/app_tokens.dart';
-import 'package:quy_dao/core/widgets/amount_text.dart';
-import 'package:quy_dao/core/widgets/category_avatar.dart';
+import 'package:quy_dao/core/utils/date_labels.dart';
+import 'package:quy_dao/core/utils/money_format.dart';
+import 'package:quy_dao/core/widgets/app_sheet.dart';
+import 'package:quy_dao/core/widgets/async_content.dart';
 import 'package:quy_dao/core/widgets/empty_state_view.dart';
 import 'package:quy_dao/core/widgets/orbit_progress_ring.dart';
-import 'package:quy_dao/core/widgets/pill_button.dart';
+import 'package:quy_dao/core/widgets/surface_card.dart';
+import 'package:quy_dao/data/models/domain_values.dart';
+import 'package:quy_dao/data/models/saving_goal.dart';
 import 'package:quy_dao/data/providers/app_state_providers.dart';
-import 'package:quy_dao/features/savings/presentation/add_goal_sheet.dart';
-import 'package:quy_dao/features/transactions/presentation/add_transaction_sheet.dart';
+import 'package:quy_dao/data/repositories/goal_repository.dart';
+import 'package:quy_dao/features/savings/domain/goal_progress.dart';
+import 'package:quy_dao/features/savings/presentation/goal_pace_badge.dart';
+import 'package:quy_dao/features/savings/presentation/goal_sheet.dart';
 
+/// Danh sách mục tiêu tiết kiệm (SAV-1, SAV-3).
 class SavingsScreen extends ConsumerWidget {
   const SavingsScreen({super.key});
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final goals = ref.watch(savingGoalsProvider);
-
-    final totalTarget = goals.fold<int>(0, (sum, g) => sum + g.targetAmount);
-    final totalSaved = goals.fold<int>(0, (sum, g) => sum + g.savedAmount);
-    final overallRatio = totalTarget > 0 ? (totalSaved / totalTarget) : 0.0;
-
+    final goals = ref.watch(allGoalsStreamProvider);
     return Scaffold(
-      backgroundColor: AppTokens.canvasCream,
-      appBar: AppBar(title: const Text(AppStrings.tabSavings)),
-      floatingActionButton: FloatingActionButton.extended(
-        heroTag: 'fab_savings',
-        backgroundColor: AppTokens.inkBlack,
-        foregroundColor: AppTokens.canvasCream,
-        shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(AppTokens.radiusButton),
+      body: AsyncContent(
+        values: <AsyncValue<Object?>>[goals],
+        onRetry: () => ref.invalidate(allGoalsStreamProvider),
+        builder: (context) => _GoalList(goals.requireValue),
+      ),
+    );
+  }
+}
+
+class _GoalList extends StatelessWidget {
+  const _GoalList(this.goals);
+
+  final List<SavingGoal> goals;
+
+  static void _create(BuildContext context) =>
+      showAppSheet<void>(context, const GoalSheet());
+
+  @override
+  Widget build(BuildContext context) {
+    if (goals.isEmpty) {
+      return EmptyStateView(
+        message: AppStrings.emptySavings,
+        icon: Icons.savings_outlined,
+        actionLabel: AppStrings.newGoal,
+        onAction: () => _create(context),
+      );
+    }
+    final active = _withStatus(GoalStatus.active);
+    return ListView(
+      padding: const EdgeInsets.fromLTRB(
+        AppTokens.space20,
+        AppTokens.space16,
+        AppTokens.space20,
+        AppTokens.space32,
+      ),
+      children: <Widget>[
+        _SavingsSummary(
+          goals: goals
+              .where((goal) => goal.status != GoalStatus.archived)
+              .toList(),
         ),
-        icon: const Icon(Icons.add, size: 20.0),
-        label: const Text(
-          AppStrings.newGoal,
-          style: TextStyle(
-            fontFamily: AppTokens.fontFamilyPrimary,
-            fontWeight: AppTokens.weightMedium,
+        SectionHeader(
+          title: AppStrings.activeGoals,
+          actionLabel: AppStrings.newGoal,
+          onAction: () => _create(context),
+        ),
+        if (active.isEmpty)
+          const Text(AppStrings.noActiveGoals, style: AppTextStyles.body),
+        for (final goal in active) _GoalCard(goal),
+        ..._group(AppStrings.completedGoals, GoalStatus.completed),
+        ..._group(AppStrings.archivedGoals, GoalStatus.archived),
+      ],
+    );
+  }
+
+  List<SavingGoal> _withStatus(String status) =>
+      goals.where((goal) => goal.status == status).toList();
+
+  List<Widget> _group(String title, String status) {
+    final group = _withStatus(status);
+    if (group.isEmpty) return const <Widget>[];
+    return <Widget>[
+      SectionHeader(title: title),
+      for (final goal in group) _GoalCard(goal),
+    ];
+  }
+}
+
+class _SavingsSummary extends ConsumerWidget {
+  const _SavingsSummary({required this.goals});
+
+  final List<SavingGoal> goals;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final today = ref.watch(todayProvider);
+    final saved = goals.fold(0, (total, goal) => total + goal.savedAmount);
+    final monthlyNeeded = goals
+        .where((goal) => goal.status == GoalStatus.active)
+        .fold(0, (total, goal) => total + monthlyNeededFor(goal, today));
+    return SurfaceCard(
+      color: AppTokens.inkBlack,
+      padding: const EdgeInsets.all(AppTokens.space20),
+      child: Row(
+        spacing: AppTokens.space16,
+        children: <Widget>[
+          Expanded(child: _figure(AppStrings.totalSaved, saved)),
+          Expanded(child: _figure(AppStrings.neededThisMonth, monthlyNeeded)),
+        ],
+      ),
+    );
+  }
+
+  static Widget _figure(String label, int amount) => Column(
+    crossAxisAlignment: CrossAxisAlignment.start,
+    children: <Widget>[
+      Text(
+        label,
+        style: AppTextStyles.caption.copyWith(color: AppTokens.dustTaupe),
+      ),
+      const SizedBox(height: AppTokens.space4),
+      FittedBox(
+        child: Text(
+          formatMoneyVnd(amount),
+          style: AppTextStyles.sheetTitle.copyWith(
+            color: AppTokens.canvasCream,
           ),
         ),
-        onPressed: () => AddGoalSheet.show(context),
       ),
-      body: SafeArea(
-        child: CustomScrollView(
-          physics: const BouncingScrollPhysics(),
-          slivers: <Widget>[
-            // Thẻ tổng quan tích lũy quỹ đạo
-            SliverToBoxAdapter(
-              child: Padding(
-                padding: const EdgeInsets.symmetric(
-                  horizontal: AppTokens.space24,
-                  vertical: AppTokens.space8,
-                ),
-                child: Container(
-                  padding: const EdgeInsets.all(AppTokens.space24),
-                  decoration: BoxDecoration(
-                    color: AppTokens.liftedCream,
-                    borderRadius: BorderRadius.circular(
-                      AppTokens.radiusStadium,
-                    ),
-                    border: Border.all(
-                      color: AppTokens.dustTaupe.withValues(alpha: 0.6),
-                      width: 1.0,
-                    ),
+    ],
+  );
+}
+
+class _GoalCard extends ConsumerWidget {
+  const _GoalCard(this.goal);
+
+  final SavingGoal goal;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final today = ref.watch(todayProvider);
+    final isActive = goal.status == GoalStatus.active;
+    return Padding(
+      padding: const EdgeInsets.only(bottom: AppTokens.space12),
+      child: SurfaceCard(
+        onTap: () => context.push(AppRoutes.goalDetail(goal.id)),
+        child: Row(
+          children: <Widget>[
+            OrbitProgressRing(
+              progress: goalProgress(goal),
+              arcColor: AppTokens.goalColor(goal.colorToken),
+              size: 72.0,
+              strokeWidth: 5.0,
+              child: Text(goal.icon, style: const TextStyle(fontSize: 26.0)),
+            ),
+            const SizedBox(width: AppTokens.space16),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                spacing: AppTokens.space4,
+                children: <Widget>[
+                  Text(
+                    goal.name,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: AppTextStyles.itemTitle,
                   ),
-                  child: Row(
-                    children: <Widget>[
-                      OrbitProgressRing(
-                        progress: overallRatio,
-                        size: 84.0,
-                        strokeWidth: 6.0,
-                        child: Text(
-                          '${(overallRatio * 100).toInt()}%',
-                          style: const TextStyle(
-                            fontFamily: AppTokens.fontFamilyPrimary,
-                            fontWeight: AppTokens.weightBold,
-                            fontSize: 18.0,
-                            color: AppTokens.inkBlack,
-                          ),
-                        ),
+                  Text(
+                    '${formatMoneyVnd(goal.savedAmount)} / '
+                    '${formatMoneyVnd(goal.targetAmount)}',
+                    style: AppTextStyles.caption,
+                  ),
+                  if (isActive)
+                    Text(
+                      AppStrings.monthlyNeeded(
+                        formatMoneyVnd(monthlyNeededFor(goal, today)),
                       ),
-                      const SizedBox(width: AppTokens.space16),
-                      Expanded(
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: <Widget>[
-                            const Text(
-                              'Tổng tích lũy quỹ đạo',
-                              style: TextStyle(
-                                fontFamily: AppTokens.fontFamilyPrimary,
-                                fontWeight: AppTokens.weightBold,
-                                fontSize: 13.0,
-                                color: AppTokens.slateGray,
-                                letterSpacing: 0.4,
-                              ),
-                            ),
-                            const SizedBox(height: 6.0),
-                            AmountText(
-                              amount: totalSaved,
-                              fontSize: 22.0,
-                              fontWeight: AppTokens.weightMedium,
-                            ),
-                            const SizedBox(height: 2.0),
-                            Row(
-                              children: <Widget>[
-                                const Text(
-                                  'Mục tiêu: ',
-                                  style: TextStyle(
-                                    fontSize: 12.0,
-                                    color: AppTokens.slateGray,
-                                  ),
-                                ),
-                                AmountText(
-                                  amount: totalTarget,
-                                  fontSize: 12.0,
-                                  color: AppTokens.slateGray,
-                                ),
-                              ],
-                            ),
-                          ],
-                        ),
+                      style: AppTextStyles.caption,
+                    ),
+                  Wrap(
+                    spacing: AppTokens.space8,
+                    crossAxisAlignment: WrapCrossAlignment.center,
+                    children: <Widget>[
+                      if (goal.status != GoalStatus.archived)
+                        GoalPaceBadge(goalPace(goal, today)),
+                      Text(
+                        formatDate(goal.targetDate),
+                        style: AppTextStyles.caption,
                       ),
                     ],
                   ),
-                ),
+                ],
               ),
             ),
-
-            // Nút Tạo mục tiêu + Tiêu đề
-            const SliverToBoxAdapter(
-              child: Padding(
-                padding: EdgeInsets.fromLTRB(
-                  AppTokens.space24,
-                  AppTokens.space16,
-                  AppTokens.space24,
-                  AppTokens.space8,
-                ),
-                child: Text(
-                  'Mục tiêu đang theo đuổi',
-                  style: TextStyle(
-                    fontFamily: AppTokens.fontFamilyPrimary,
-                    fontSize: 17.0,
-                    fontWeight: AppTokens.weightMedium,
-                    color: AppTokens.inkBlack,
-                    letterSpacing: -0.3,
-                  ),
-                ),
-              ),
-            ),
-
-            // Danh sách các mục tiêu
-            if (goals.isEmpty)
-              const SliverToBoxAdapter(
-                child: EmptyStateView(
-                  message: AppStrings.emptySavings,
-                  icon: Icons.savings_outlined,
-                ),
-              )
-            else
-              SliverPadding(
-                padding: const EdgeInsets.symmetric(
-                  horizontal: AppTokens.space24,
-                ),
-                sliver: SliverList(
-                  delegate: SliverChildBuilderDelegate((context, index) {
-                    final goal = goals[index];
-                    final progress = goal.targetAmount > 0
-                        ? (goal.savedAmount / goal.targetAmount).clamp(0.0, 1.0)
-                        : 0.0;
-                    final remainingDays = goal.targetDate
-                        .difference(DateTime.now())
-                        .inDays;
-
-                    return Container(
-                      margin: const EdgeInsets.only(bottom: AppTokens.space16),
-                      padding: const EdgeInsets.all(AppTokens.space24),
-                      decoration: BoxDecoration(
-                        color: AppTokens.white,
-                        borderRadius: BorderRadius.circular(
-                          AppTokens.radiusStadium,
-                        ),
-                        border: Border.all(
-                          color: AppTokens.dustTaupe.withValues(alpha: 0.5),
-                          width: 1.0,
-                        ),
-                      ),
-                      child: Column(
-                        children: <Widget>[
-                          Row(
-                            children: <Widget>[
-                              CategoryAvatar(iconName: goal.icon, size: 44.0),
-                              const SizedBox(width: AppTokens.space16),
-                              Expanded(
-                                child: Column(
-                                  crossAxisAlignment: CrossAxisAlignment.start,
-                                  children: <Widget>[
-                                    Text(
-                                      goal.name,
-                                      style: const TextStyle(
-                                        fontFamily: AppTokens.fontFamilyPrimary,
-                                        fontSize: 16.0,
-                                        fontWeight: AppTokens.weightMedium,
-                                        color: AppTokens.inkBlack,
-                                      ),
-                                    ),
-                                    const SizedBox(height: 2.0),
-                                    Text(
-                                      'Còn $remainingDays ngày',
-                                      style: const TextStyle(
-                                        fontSize: 12.0,
-                                        color: AppTokens.slateGray,
-                                      ),
-                                    ),
-                                  ],
-                                ),
-                              ),
-                              OrbitProgressRing(
-                                progress: progress,
-                                size: 56.0,
-                                strokeWidth: 4.5,
-                                child: Text(
-                                  '${(progress * 100).toInt()}%',
-                                  style: const TextStyle(
-                                    fontSize: 12.0,
-                                    fontWeight: AppTokens.weightBold,
-                                    color: AppTokens.inkBlack,
-                                  ),
-                                ),
-                              ),
-                            ],
-                          ),
-                          const SizedBox(height: AppTokens.space16),
-                          Container(
-                            padding: const EdgeInsets.all(AppTokens.space16),
-                            decoration: BoxDecoration(
-                              color: AppTokens.canvasCream,
-                              borderRadius: BorderRadius.circular(
-                                AppTokens.radiusButton,
-                              ),
-                            ),
-                            child: Row(
-                              mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                              children: <Widget>[
-                                Column(
-                                  crossAxisAlignment: CrossAxisAlignment.start,
-                                  children: <Widget>[
-                                    const Text(
-                                      AppStrings.savedAmount,
-                                      style: TextStyle(
-                                        fontSize: 11.5,
-                                        color: AppTokens.slateGray,
-                                      ),
-                                    ),
-                                    const SizedBox(height: 2.0),
-                                    AmountText(
-                                      amount: goal.savedAmount,
-                                      fontSize: 14.5,
-                                      fontWeight: AppTokens.weightBold,
-                                    ),
-                                  ],
-                                ),
-                                Column(
-                                  crossAxisAlignment: CrossAxisAlignment.end,
-                                  children: <Widget>[
-                                    const Text(
-                                      AppStrings.targetAmount,
-                                      style: TextStyle(
-                                        fontSize: 11.5,
-                                        color: AppTokens.slateGray,
-                                      ),
-                                    ),
-                                    const SizedBox(height: 2.0),
-                                    AmountText(
-                                      amount: goal.targetAmount,
-                                      fontSize: 14.5,
-                                      color: AppTokens.charcoal,
-                                    ),
-                                  ],
-                                ),
-                              ],
-                            ),
-                          ),
-                          const SizedBox(height: AppTokens.space12),
-
-                          // Hàng 4 cột mốc tiến độ trực quan (SAV-4)
-                          Row(
-                            children: const [25, 50, 75, 100].map((m) {
-                              final isReached =
-                                  goal.milestonesReached.contains(m) ||
-                                  (progress * 100).toInt() >= m;
-                              return Expanded(
-                                child: Container(
-                                  margin: const EdgeInsets.symmetric(
-                                    horizontal: 2.0,
-                                  ),
-                                  padding: const EdgeInsets.symmetric(
-                                    vertical: 4.0,
-                                  ),
-                                  decoration: BoxDecoration(
-                                    color: isReached
-                                        ? AppTokens.orbitOrange.withValues(
-                                            alpha: 0.12,
-                                          )
-                                        : AppTokens.dustTaupe.withValues(
-                                            alpha: 0.2,
-                                          ),
-                                    borderRadius: BorderRadius.circular(
-                                      AppTokens.radiusButton,
-                                    ),
-                                    border: isReached
-                                        ? Border.all(
-                                            color: AppTokens.orbitOrange
-                                                .withValues(alpha: 0.4),
-                                            width: 1.0,
-                                          )
-                                        : null,
-                                  ),
-                                  child: Row(
-                                    mainAxisAlignment: MainAxisAlignment.center,
-                                    children: [
-                                      if (isReached) ...[
-                                        const Icon(
-                                          Icons.check,
-                                          size: 11.0,
-                                          color: AppTokens.orbitOrange,
-                                        ),
-                                        const SizedBox(width: 2.0),
-                                      ],
-                                      Text(
-                                        '$m%',
-                                        style: TextStyle(
-                                          fontFamily:
-                                              AppTokens.fontFamilyPrimary,
-                                          fontSize: 10.5,
-                                          fontWeight: isReached
-                                              ? AppTokens.weightBold
-                                              : AppTokens.weightRegular,
-                                          color: isReached
-                                              ? AppTokens.orbitOrange
-                                              : AppTokens.slateGray,
-                                        ),
-                                      ),
-                                    ],
-                                  ),
-                                ),
-                              );
-                            }).toList(),
-                          ),
-
-                          const SizedBox(height: AppTokens.space16),
-                          Row(
-                            mainAxisAlignment: MainAxisAlignment.end,
-                            children: <Widget>[
-                              PillButton(
-                                label: AppStrings.depositMore,
-                                variant: PillButtonVariant.secondary,
-                                icon: const Icon(
-                                  Icons.arrow_upward,
-                                  size: 14.0,
-                                ),
-                                onPressed: () => AddTransactionSheet.show(
-                                  context,
-                                  initialType: 'saving',
-                                  initialGoalId: goal.id,
-                                ),
-                              ),
-                            ],
-                          ),
-                        ],
-                      ),
-                    );
-                  }, childCount: goals.length),
-                ),
-              ),
-
-            const SliverToBoxAdapter(
-              child: SizedBox(height: AppTokens.space96),
-            ),
+            const SizedBox(width: AppTokens.space8),
+            Text('${goalPercent(goal)}%', style: AppTextStyles.itemTitle),
           ],
         ),
       ),

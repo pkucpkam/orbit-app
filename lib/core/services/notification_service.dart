@@ -1,223 +1,173 @@
 import 'dart:developer' as developer;
+
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:quy_dao/core/strings/app_strings.dart';
 import 'package:timezone/data/latest_all.dart' as tz;
 import 'package:timezone/timezone.dart' as tz;
 
-/// Interface trừu tượng cho dịch vụ thông báo cục bộ.
+/// Dịch vụ thông báo cục bộ: nhắc ghi chép (NOT-1) và cảnh báo ngân sách
+/// (BUD-4). Lỗi được ghi log chứ không ném ra vì thông báo chỉ là phần phụ.
 abstract interface class NotificationService {
-  /// Khởi tạo plugin thông báo và cấu hình timezone.
   Future<void> initialize();
 
-  /// Lên lịch nhắc nhở ghi chép hằng ngày lúc [hour]:[minute]. Mặc định 21:00.
-  Future<void> scheduleDailyReminder({int hour = 21, int minute = 0});
+  /// Xin quyền hiển thị thông báo. Android 13+ và iOS mặc định là tắt.
+  Future<bool> requestPermission();
 
-  /// Hủy thông báo nhắc nhở hằng ngày.
+  /// Lên lịch nhắc hằng ngày, thay thế lịch cũ nếu có.
+  Future<void> scheduleDailyReminder({required int hour, required int minute});
+
   Future<void> cancelDailyReminder();
 
-  /// Gửi thông báo cảnh báo ngân sách khi chạm mốc 80% hoặc 100%.
   Future<void> showBudgetAlert({
     required String categoryName,
     required int percent,
   });
 }
 
-/// Triển khai thực tế dựa trên [FlutterLocalNotificationsPlugin].
 class LocalNotificationService implements NotificationService {
   LocalNotificationService([FlutterLocalNotificationsPlugin? plugin])
     : _plugin = plugin ?? FlutterLocalNotificationsPlugin();
 
-  final FlutterLocalNotificationsPlugin _plugin;
-  bool _isInitialized = false;
-
+  static const String _timeZone = 'Asia/Ho_Chi_Minh';
+  static const String _androidIcon = '@mipmap/ic_launcher';
   static const int _dailyReminderId = 2100;
-  static const String _dailyChannelId = 'orbit_daily_channel';
-  static const String _budgetChannelId = 'orbit_budget_channel';
+
+  static const NotificationDetails _dailyDetails = NotificationDetails(
+    android: AndroidNotificationDetails(
+      'orbit_daily_channel',
+      AppStrings.dailyChannelName,
+      channelDescription: AppStrings.dailyChannelDescription,
+      importance: Importance.high,
+      priority: Priority.high,
+    ),
+    iOS: DarwinNotificationDetails(),
+  );
+
+  static const NotificationDetails _budgetDetails = NotificationDetails(
+    android: AndroidNotificationDetails(
+      'orbit_budget_channel',
+      AppStrings.budgetChannelName,
+      channelDescription: AppStrings.budgetChannelDescription,
+      importance: Importance.high,
+      priority: Priority.high,
+    ),
+    iOS: DarwinNotificationDetails(),
+  );
+
+  final FlutterLocalNotificationsPlugin _plugin;
+  Future<void>? _initialization;
 
   @override
-  Future<void> initialize() async {
-    if (_isInitialized) return;
+  Future<void> initialize() =>
+      _guard(() => _initialization ??= _initializePlugin());
 
-    try {
-      tz.initializeTimeZones();
-      try {
-        tz.setLocalLocation(tz.getLocation('Asia/Ho_Chi_Minh'));
-      } catch (_) {
-        // Fallback sang múi giờ hiện tại của thiết bị nếu không tìm thấy chuỗi định danh
-      }
+  Future<void> _initializePlugin() async {
+    tz.initializeTimeZones();
+    tz.setLocalLocation(tz.getLocation(_timeZone));
+    await _plugin.initialize(
+      settings: const InitializationSettings(
+        android: AndroidInitializationSettings(_androidIcon),
+        // Quyền được xin riêng sau khi người dùng đã vào app.
+        iOS: DarwinInitializationSettings(
+          requestAlertPermission: false,
+          requestBadgePermission: false,
+          requestSoundPermission: false,
+        ),
+      ),
+    );
+  }
 
-      const androidInit = AndroidInitializationSettings('@mipmap/ic_launcher');
-      const darwinInit = DarwinInitializationSettings(
-        requestAlertPermission: true,
-        requestBadgePermission: true,
-        requestSoundPermission: true,
-      );
-
-      const initSettings = InitializationSettings(
-        android: androidInit,
-        iOS: darwinInit,
-      );
-
-      await _plugin.initialize(settings: initSettings);
-
-      // Tạo Android Channels với Importance cao
-      final androidImplementation = _plugin
+  @override
+  Future<bool> requestPermission() async {
+    var isGranted = false;
+    await _guard(() async {
+      await initialize();
+      final android = _plugin
           .resolvePlatformSpecificImplementation<
             AndroidFlutterLocalNotificationsPlugin
           >();
-
-      if (androidImplementation != null) {
-        await androidImplementation.createNotificationChannel(
-          const AndroidNotificationChannel(
-            _dailyChannelId,
-            'Nhắc nhở hằng ngày',
-            description:
-                'Thông báo nhắc nhở ghi chép thu chi mỗi tối lúc 21:00',
-            importance: Importance.high,
-          ),
-        );
-
-        await androidImplementation.createNotificationChannel(
-          const AndroidNotificationChannel(
-            _budgetChannelId,
-            'Cảnh báo ngân sách',
-            description:
-                'Cảnh báo mức chi tiêu chạm ngưỡng 80% hoặc 100% ngân sách',
-            importance: Importance.high,
-          ),
-        );
-      }
-
-      _isInitialized = true;
-    } catch (e, st) {
-      developer.log(
-        'Không thể khởi tạo NotificationService (có thể đang chạy trong test/desktop): $e',
-        error: e,
-        stackTrace: st,
-      );
-    }
+      final ios = _plugin
+          .resolvePlatformSpecificImplementation<
+            IOSFlutterLocalNotificationsPlugin
+          >();
+      isGranted =
+          await android?.requestNotificationsPermission() ??
+          await ios?.requestPermissions(
+            alert: true,
+            badge: true,
+            sound: true,
+          ) ??
+          false;
+    });
+    return isGranted;
   }
 
   @override
-  Future<void> scheduleDailyReminder({int hour = 21, int minute = 0}) async {
-    try {
-      if (!_isInitialized) await initialize();
-
-      final now = tz.TZDateTime.now(tz.local);
-      var scheduledDate = tz.TZDateTime(
-        tz.local,
-        now.year,
-        now.month,
-        now.day,
-        hour,
-        minute,
-      );
-
-      if (scheduledDate.isBefore(now)) {
-        scheduledDate = scheduledDate.add(const Duration(days: 1));
-      }
-
-      const androidDetails = AndroidNotificationDetails(
-        _dailyChannelId,
-        'Nhắc nhở hằng ngày',
-        channelDescription:
-            'Thông báo nhắc nhở ghi chép thu chi mỗi tối lúc 21:00',
-        importance: Importance.high,
-        priority: Priority.high,
-      );
-
-      const darwinDetails = DarwinNotificationDetails(
-        presentAlert: true,
-        presentBadge: true,
-        presentSound: true,
-      );
-
-      const notificationDetails = NotificationDetails(
-        android: androidDetails,
-        iOS: darwinDetails,
-      );
-
-      await _plugin.zonedSchedule(
-        id: _dailyReminderId,
-        title: AppStrings.dailyReminderTitle,
-        body: AppStrings.dailyReminderBody,
-        scheduledDate: scheduledDate,
-        notificationDetails: notificationDetails,
-        androidScheduleMode: AndroidScheduleMode.inexactAllowWhileIdle,
-        matchDateTimeComponents: DateTimeComponents.time,
-      );
-    } catch (e, st) {
-      developer.log(
-        'Lỗi khi lên lịch nhắc nhở hằng ngày: $e',
-        error: e,
-        stackTrace: st,
-      );
-    }
-  }
+  Future<void> scheduleDailyReminder({
+    required int hour,
+    required int minute,
+  }) => _guard(() async {
+    await initialize();
+    await _plugin.zonedSchedule(
+      id: _dailyReminderId,
+      title: AppStrings.dailyReminderTitle,
+      body: AppStrings.dailyReminderBody,
+      scheduledDate: _nextTimeAt(hour, minute),
+      notificationDetails: _dailyDetails,
+      androidScheduleMode: AndroidScheduleMode.inexactAllowWhileIdle,
+      matchDateTimeComponents: DateTimeComponents.time,
+    );
+  });
 
   @override
-  Future<void> cancelDailyReminder() async {
-    try {
-      await _plugin.cancel(id: _dailyReminderId);
-    } catch (e) {
-      developer.log('Lỗi khi hủy nhắc nhở: $e');
-    }
-  }
+  Future<void> cancelDailyReminder() =>
+      _guard(() => _plugin.cancel(id: _dailyReminderId));
 
   @override
   Future<void> showBudgetAlert({
     required String categoryName,
     required int percent,
-  }) async {
-    try {
-      if (!_isInitialized) await initialize();
-
-      // Hash id dựa trên tên danh mục và mức phần trăm để không bị ghi đè lẫn nhau
-      final id = (categoryName.hashCode ^ percent).abs() % 100000;
-
-      const androidDetails = AndroidNotificationDetails(
-        _budgetChannelId,
-        'Cảnh báo ngân sách',
-        channelDescription:
-            'Cảnh báo mức chi tiêu chạm ngưỡng 80% hoặc 100% ngân sách',
-        importance: Importance.high,
-        priority: Priority.high,
-      );
-
-      const darwinDetails = DarwinNotificationDetails(
-        presentAlert: true,
-        presentBadge: true,
-        presentSound: true,
-      );
-
-      const notificationDetails = NotificationDetails(
-        android: androidDetails,
-        iOS: darwinDetails,
-      );
-
-      final body = AppStrings.budgetUsageNotice(
+  }) => _guard(() async {
+    await initialize();
+    await _plugin.show(
+      id: Object.hash(categoryName, percent) & 0x7fffffff,
+      title: AppStrings.budgetAlertTitle,
+      body: AppStrings.budgetUsageNotice(
         percent: percent,
         category: categoryName,
-      );
+      ),
+      notificationDetails: _budgetDetails,
+    );
+  });
 
-      await _plugin.show(
-        id: id,
-        title: AppStrings.budgetAlertTitle,
-        body: body,
-        notificationDetails: notificationDetails,
-      );
-    } catch (e, st) {
+  static tz.TZDateTime _nextTimeAt(int hour, int minute) {
+    final now = tz.TZDateTime.now(tz.local);
+    final today = tz.TZDateTime(
+      tz.local,
+      now.year,
+      now.month,
+      now.day,
+      hour,
+      minute,
+    );
+    return today.isAfter(now) ? today : today.add(const Duration(days: 1));
+  }
+
+  static Future<void> _guard(Future<void> Function() action) async {
+    try {
+      await action();
+    } catch (error, stackTrace) {
       developer.log(
-        'Lỗi khi gửi cảnh báo ngân sách: $e',
-        error: e,
-        stackTrace: st,
+        'Thông báo cục bộ không khả dụng',
+        error: error,
+        stackTrace: stackTrace,
       );
     }
   }
 }
 
-/// Riverpod provider cho [NotificationService].
-final notificationServiceProvider = Provider<NotificationService>((ref) {
-  return LocalNotificationService();
-});
+final notificationServiceProvider = Provider<NotificationService>(
+  (ref) => LocalNotificationService(),
+  name: 'notificationServiceProvider',
+);
