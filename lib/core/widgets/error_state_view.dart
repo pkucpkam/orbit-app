@@ -41,7 +41,6 @@ class ErrorStateView extends StatelessWidget {
               message,
               textAlign: TextAlign.center,
               style: const TextStyle(
-                fontFamily: AppTokens.fontFamilyPrimary,
                 fontSize: 15.0,
                 color: AppTokens.charcoal,
                 height: 1.4,
@@ -52,7 +51,7 @@ class ErrorStateView extends StatelessWidget {
               PillButton(
                 label: AppStrings.retry,
                 variant: PillButtonVariant.secondary,
-                icon: const Icon(Icons.refresh_rounded, size: 16.0),
+                icon: Icons.refresh_rounded,
                 onPressed: onRetry,
               ),
             ],

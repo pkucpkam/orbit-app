@@ -113,6 +113,7 @@ MVP gồm 18 chức năng (4 chức năng còn lại để v1.1), mỗi cái có
 | TXN-3 | Chuyển giữa ví | MVP | Không tính vào thu hay chi; tổng số dư các ví không đổi |
 | TXN-4 | Tìm, lọc, phân trang | MVP | Lọc kết hợp được nhiều điều kiện; cuộn mượt với 5.000 giao dịch |
 | TXN-5 | Giao dịch định kỳ (lương, tiền nhà, gói thuê bao) | v1.1 | Tự sinh giao dịch đúng ngày khi mở app, không sinh trùng |
+| TXN-6 | Khoản chi cố định hằng tháng | v1.1 | Liệt kê khoản và hạn trong tháng; tick thì tạo giao dịch chi và trừ ví, bỏ tick thì hoàn lại; khoản thay đổi thì hỏi số thực trả; nhắc 9 giờ sáng hôm trước hạn; sang tháng mới tự về chưa chi |
 | BUD-1 | Dự tính chi theo danh mục từng tháng | MVP | Đặt, sửa được; có `Sao chép từ tháng trước` |
 | BUD-2 | Dự tính thu từng tháng (lương, thu nhập thêm) | MVP | Có dự tính thu tổng và theo nguồn thu |
 | BUD-3 | So sánh dự tính vs thực tế | MVP | Hiện dự tính, thực tế, chênh lệch, phần trăm; cập nhật ngay khi có giao dịch mới |
@@ -124,8 +125,8 @@ MVP gồm 18 chức năng (4 chức năng còn lại để v1.1), mỗi cái có
 | SAV-5 | Tự gom phần dư cuối tháng vào mục tiêu | v1.1 | Chỉ gợi ý, người dùng bấm xác nhận mới tạo giao dịch |
 | MOT-1 | Streak ghi chép + "ngày không chi" | MVP | Streak tăng khi có ghi chép hoặc bấm "hôm nay không chi"; hoạt động cả khi offline |
 | RPT-1 | Báo cáo tháng | MVP | Donut, đường thu chi, cột dự tính vs thực tế khớp với danh sách giao dịch |
-| NOT-1 | Nhắc ghi chép hằng ngày | MVP | Thông báo cục bộ, giờ mặc định 21:00, tắt hoặc đổi giờ trong Cài đặt |
-| SEC-1 | Khóa app bằng vân tay / Face ID | v1.1 | Mở lại app sau nền hơn 1 phút thì hỏi xác thực |
+| NOT-1 | Nhắc ghi chép hằng ngày | MVP | Thông báo cục bộ, giờ mặc định 21:00, tắt hoặc đổi giờ trong Cài đặt; ngày đã ghi chép thì không nhắc; lịch đặt sẵn 14 ngày và nối dài mỗi lần mở app |
+| SEC-1 | Khóa app bằng vân tay / Face ID | v1.1 | Mở lại app sau nền hơn 1 phút thì hỏi xác thực; bật khóa thì che nội dung ở màn hình đa nhiệm |
 | DATA-1 | Xuất CSV, xóa tài khoản | v1.1 | Xuất đủ giao dịch của khoảng thời gian chọn; xóa tài khoản xóa hết dữ liệu trên Firestore |
 
 ## 5. Logic nghiệp vụ
@@ -159,7 +160,7 @@ Tiền đã gửi tiết kiệm không bị coi là "chi tiêu", nếu không ng
 \text{Chi được mỗi ngày} = \frac{\text{Dự tính chi tổng} - \text{Đã chi}}{\text{Số ngày còn lại trong tháng}}
 ```
 
-Thẻ "Còn có thể chi" ở Tổng quan = Dự tính chi tổng − Đã chi. Nếu chưa đặt dự tính chi thì dùng Dự tính thu − Đã chi − phần cần gom tiết kiệm của tháng.
+Thẻ "Còn có thể chi" ở Tổng quan = Dự tính chi tổng − Đã chi − Khoản cố định chưa chi của tháng (không nhỏ hơn 0; "Chi được mỗi ngày" cũng tính từ số này). Nếu chưa đặt dự tính chi thì dùng Dự tính thu − Đã chi − phần cần gom tiết kiệm của tháng.
 
 **Công thức mục tiêu tiết kiệm**
 
@@ -192,7 +193,7 @@ users/{uid}                         hồ sơ + cài đặt
   ├─ budgets/{monthKey_categoryId}  dự tính của một danh mục trong một tháng
   ├─ monthSummaries/{monthKey}      tổng hợp tháng (thu, chi, tiết kiệm, theo danh mục)
   ├─ goals/{goalId}                 mục tiêu tiết kiệm
-  ├─ recurring/{recurringId}        giao dịch định kỳ (v1.1)
+  ├─ recurring/{recurringId}        mẫu giao dịch định kỳ
   └─ stats/streak                   streak ghi chép
 ```
 
@@ -200,13 +201,14 @@ users/{uid}                         hồ sơ + cài đặt
 
 | Collection | Trường chính | Ghi chú |
 | --- | --- | --- |
-| `users/{uid}` | `displayName`, `currency` (`VND`), `monthStartDay`, `reminderTime`, `createdAt`, `schemaVersion` | `schemaVersion` để migrate sau này |
+| `users/{uid}` | `displayName`, `currency` (`VND`), `monthStartDay`, `reminderTime` (`HH:mm`), `createdAt`, `schemaVersion` | `reminderTime` rỗng nghĩa là tắt nhắc; `schemaVersion` để migrate sau này |
 | `wallets` | `name`, `type` (`cash` / `bank` / `ewallet`), `balance`, `initialBalance`, `archived`, `order` | `balance` đổi bằng `FieldValue.increment` |
 | `categories` | `name`, `type` (`income` / `expense`), `icon`, `colorToken`, `order`, `archived` | Có giao dịch rồi thì chỉ `archived: true` |
-| `transactions` | `type`, `amount`, `walletId`, `toWalletId?`, `categoryId?`, `goalId?`, `note`, `date`, `monthKey`, `recurringId?`, `createdAt`, `updatedAt` | `amount` luôn là số nguyên dương |
+| `transactions` | `type`, `amount`, `walletId`, `toWalletId?`, `categoryId?`, `goalId?`, `isWithdrawal?`, `note`, `date`, `monthKey`, `recurringId?`, `createdAt`, `updatedAt` | `amount` luôn là số nguyên dương; `isWithdrawal: true` là giao dịch `saving` rút từ mục tiêu về ví, thiếu field nghĩa là gửi |
 | `budgets` | `monthKey`, `categoryId`, `type`, `plannedAmount` | Doc id `2026-10_{categoryId}` nên sửa là ghi đè, không tạo trùng |
 | `monthSummaries` | `totalIncome`, `totalExpense`, `totalSaved`, `byCategory` (map `categoryId` → số tiền), `loggedDays` (mảng ngày có ghi chép), `updatedAt` | Doc id = `monthKey` |
-| `goals` | `name`, `targetAmount`, `savedAmount`, `startDate`, `targetDate`, `icon`, `colorToken`, `status` (`active` / `completed` / `archived`), `milestonesReached` (mảng 25, 50...), `completedAt?` | `savedAmount` là số tổng hợp từ giao dịch `saving` |
+| `goals` | `name`, `targetAmount`, `savedAmount`, `startDate`, `targetDate`, `icon`, `colorToken`, `status` (`active` / `completed` / `archived`), `milestonesReached` (mảng 25, 50...), `completedAt?` | `savedAmount` là số tổng hợp từ giao dịch `saving`, cộng số đã có sẵn nhập lúc tạo |
+| `recurring` | `type` (`income` / `expense`), `amount`, `walletId`, `categoryId`, `note`, `frequency` (`weekly` / `monthly` / `yearly`), `startDate`, `nextDate`, `active`, `dueDay?`, `isVariableAmount?` | Giao dịch sinh ra có id `{recurringId}_{YYYY-MM-DD}` để không trùng. Có `dueDay` (1–31) là khoản cố định: không tự ghi, trạng thái đã chi suy ra từ giao dịch của tháng có cùng `recurringId`. `isVariableAmount: true` thì hỏi số thực trả khi tick |
 | `stats/streak` | `currentStreak`, `longestStreak`, `lastLogDate` | Chỉ để cache, tính lại được từ `loggedDays` |
 
 **Ví dụ document giao dịch gửi tiết kiệm**
@@ -230,8 +232,10 @@ users/{uid}                         hồ sơ + cài đặt
 - Dùng `WriteBatch` chứ không dùng `runTransaction`, vì batch vẫn xếp hàng ghi được khi offline, còn transaction cần có mạng.
 - `increment` cộng được từ nhiều thiết bị mà không ghi đè nhau.
 - Sửa giao dịch = trừ ngược tác động của bản cũ + cộng tác động của bản mới trong cùng batch. Xóa = chỉ trừ ngược.
-- Streak tính phía client từ `loggedDays` của tháng này và tháng trước. Xóa giao dịch không gỡ ngày khỏi `loggedDays` (chấp nhận được).
+- Streak tính phía client từ `loggedDays` của mọi tháng để có đúng kỷ lục dài nhất. Xóa giao dịch không gỡ ngày khỏi `loggedDays` (chấp nhận được).
 - Cột mốc: sau khi ghi, client so `savedAmount / targetAmount` với `milestonesReached`; nếu có mốc mới thì `arrayUnion` mốc đó và hiện chúc mừng.
+- `byCategory` phải ghi bằng map lồng nhau: `set(merge: true)` coi khóa `byCategory.x` là tên field chứ không phải đường dẫn.
+- Đổi `monthStartDay` thì tính lại `monthKey` của mọi giao dịch và dựng lại `monthSummaries` (cần có mạng).
 - Mỗi batch tối đa khoảng 6 thao tác, xa mức giới hạn 500.
 
 Firestore có truy vấn tổng hợp `sum()`, nhưng Tổng quan mở rất thường xuyên nên đọc một doc `monthSummaries` rẻ và nhanh hơn nhiều so với cộng hàng trăm giao dịch mỗi lần mở.
@@ -241,11 +245,10 @@ Firestore có truy vấn tổng hợp `sum()`, nhưng Tổng quan mở rất th�
 | Collection | Trường | Dùng cho |
 | --- | --- | --- |
 | `transactions` | `monthKey` ↑, `date` ↓ | Danh sách giao dịch của tháng |
-| `transactions` | `monthKey` ↑, `type` ↑, `date` ↓ | Lọc theo loại |
-| `transactions` | `categoryId` ↑, `date` ↓ | Giao dịch của một danh mục |
-| `transactions` | `walletId` ↑, `date` ↓ | Giao dịch của một ví |
 | `transactions` | `goalId` ↑, `date` ↓ | Lịch sử gửi của một mục tiêu |
-| `budgets` | `monthKey` ↑, `type` ↑ | Danh sách dự tính của tháng |
+| `transactions` | `type` ↑, `monthKey` ↑, `amount` ↓ | Khoản chi lớn nhất của quý hoặc năm |
+
+Lọc theo loại, danh mục, ví chạy phía client trên tháng đang xem nên không cần index riêng.
 
 Phân trang bằng `limit(30)` + `startAfterDocument`. Tìm theo ghi chú: MVP lọc phía client trên tháng đang xem, vì Firestore không có tìm kiếm toàn văn.
 

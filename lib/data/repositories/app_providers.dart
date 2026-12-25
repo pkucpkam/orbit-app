@@ -1,15 +1,11 @@
-/// Các Riverpod provider gốc cho Firebase services.
-///
-/// Tất cả repository sẽ depend vào các provider này thay vì
-/// gọi trực tiếp `FirebaseAuth.instance` hay `FirebaseFirestore.instance`
-/// để dễ mock trong test.
+/// Provider gốc cho các dịch vụ Firebase, tách riêng để dễ thay thế khi test.
 library;
 
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-/// Provider cho [FirebaseAuth] instance (`null` nếu chưa khởi tạo Firebase).
+/// `null` khi Firebase chưa được khởi tạo.
 final firebaseAuthProvider = Provider<FirebaseAuth?>((ref) {
   try {
     return FirebaseAuth.instance;
@@ -18,28 +14,21 @@ final firebaseAuthProvider = Provider<FirebaseAuth?>((ref) {
   }
 }, name: 'firebaseAuthProvider');
 
-/// Provider cho [FirebaseFirestore] instance.
-/// Đã bật offline persistence mặc định trên Android/iOS.
-final firestoreProvider = Provider<FirebaseFirestore>((ref) {
-  try {
-    return FirebaseFirestore.instance;
-  } catch (_) {
-    return FirebaseFirestore.instance;
-  }
-}, name: 'firestoreProvider');
+final firestoreProvider = Provider<FirebaseFirestore>(
+  (ref) => FirebaseFirestore.instance,
+  name: 'firestoreProvider',
+);
 
-/// Stream theo dõi trạng thái đăng nhập hiện tại.
-/// `null` = chưa đăng nhập.
-final authStateChangesProvider = StreamProvider<User?>((ref) {
+/// Người dùng hiện tại, `null` khi chưa đăng nhập.
+///
+/// Dùng `userChanges` thay cho `authStateChanges` để nhận được cả lúc tài khoản
+/// khách được nâng cấp thành tài khoản thật (uid không đổi).
+final currentUserProvider = StreamProvider<User?>((ref) {
   final auth = ref.watch(firebaseAuthProvider);
-  if (auth == null) return Stream.value(null);
-  return auth.authStateChanges();
-}, name: 'authStateChangesProvider');
+  return auth == null ? Stream.value(null) : auth.userChanges();
+}, name: 'currentUserProvider');
 
-/// Provider trả về UID của user hiện tại (`null` nếu chưa đăng nhập).
-final currentUidProvider = Provider<String?>((ref) {
-  final user = ref.watch(authStateChangesProvider).asData?.value;
-  if (user != null) return user.uid;
-  final auth = ref.watch(firebaseAuthProvider);
-  return auth?.currentUser?.uid;
-}, name: 'currentUidProvider');
+final currentUidProvider = Provider<String?>(
+  (ref) => ref.watch(currentUserProvider).value?.uid,
+  name: 'currentUidProvider',
+);

@@ -4,6 +4,7 @@ import 'package:quy_dao/core/utils/money_format.dart';
 
 enum AmountDisplayType { neutral, income, expense }
 
+/// Số tiền VND với chữ số đều cột; khoản thu có dấu +, khoản chi có dấu −.
 class AmountText extends StatelessWidget {
   const AmountText({
     super.key,
@@ -22,39 +23,17 @@ class AmountText extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    Color effectiveColor;
-    bool showPlusSign = false;
-
-    if (color != null) {
-      effectiveColor = color!;
-    } else {
-      switch (type) {
-        case AmountDisplayType.income:
-          effectiveColor = AppTokens.semanticIncome;
-          showPlusSign = true;
-          break;
-        case AmountDisplayType.expense:
-          effectiveColor = AppTokens.inkBlack;
-          break;
-        case AmountDisplayType.neutral:
-          effectiveColor = AppTokens.inkBlack;
-          break;
-      }
-    }
-
-    final formattedText = formatMoneyVnd(
-      amount,
-      showPositiveSign: showPlusSign,
-    );
-
+    final isIncome = type == AmountDisplayType.income;
+    final isExpense = type == AmountDisplayType.expense;
     return Text(
-      formattedText,
+      formatMoneyVnd(isExpense ? -amount : amount, showPositiveSign: isIncome),
+      maxLines: 1,
       style: TextStyle(
-        fontFamily: AppTokens.fontFamilyPrimary,
-        fontFamilyFallback: AppTokens.fontFamilyFallbacks,
         fontSize: fontSize,
         fontWeight: fontWeight,
-        color: effectiveColor,
+        color:
+            color ?? (isIncome ? AppTokens.semanticIncome : AppTokens.inkBlack),
+        letterSpacing: fontSize >= 24.0 ? -0.6 : null,
         fontFeatures: const <FontFeature>[FontFeature.tabularFigures()],
       ),
     );

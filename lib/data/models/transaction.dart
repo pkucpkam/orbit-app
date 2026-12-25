@@ -17,6 +17,14 @@ abstract class Transaction with _$Transaction {
     required DateTime date,
     required String monthKey,
     String? recurringId,
+
+    /// `true` khi giao dịch `saving` là rút tiền từ mục tiêu về ví.
+    @Default(false) bool isWithdrawal,
+
+    /// Đang chờ đồng bộ lên máy chủ; chỉ tồn tại phía client, không lưu.
+    @JsonKey(includeFromJson: false, includeToJson: false)
+    @Default(false)
+    bool isPending,
     DateTime? createdAt,
     DateTime? updatedAt,
   }) = _Transaction;

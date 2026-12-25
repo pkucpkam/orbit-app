@@ -28,7 +28,7 @@ Tiến độ phát triển được chia theo 5 giai đoạn roadmap chính quy 
 - [x] **1.10. Cấu hình Kết nối Firebase Thật (Dev & Prod)**
   - *Xong khi:* Cấu hình `firebase_options_dev.dart` và `firebase_options_prod.dart`, App Check, Firestore Offline Persistence.
 - [x] **1.11. Onboarding & Xác thực (Auth)**
-  - *Xong khi:* Triển khai `AuthSheet` (Google Sign-In, Email & Mật khẩu, Khách ẩn danh), tự động khởi tạo hồ sơ `users/{uid}`, 12 danh mục mặc định và ví ban đầu qua `UserRepository`.
+  - *Xong khi:* Triển khai `AuthSheet` (Google Sign-In, Email & Mật khẩu, Khách ẩn danh), 3 slide giới thiệu và bước thiết lập bắt buộc (`SetupScreen`) tạo hồ sơ, 12 danh mục và ví đầu tiên trong một batch.
 
 ---
 
@@ -40,13 +40,13 @@ Tiến độ phát triển được chia theo 5 giai đoạn roadmap chính quy 
 - [x] **2.2. Danh mục Giao dịch (Categories)**
   - *Xong khi:* Bộ 12 danh mục thu/chi mặc định được tự động seed; hỗ trợ tạo và ẩn danh mục an toàn.
 - [x] **2.3. Thêm Thu / Chi / Chuyển ví / Gửi tiết kiệm**
-  - *Xong khi:* Modal `AddTransactionSheet` nhập số tiền nguyên VND; lưu bằng 1 `WriteBatch` cập nhật đồng thời ví, `monthSummaries`, `goals`.
+  - *Xong khi:* Modal `TransactionSheet` nhập số tiền nguyên VND; lưu bằng 1 `WriteBatch` cập nhật đồng thời ví, `monthSummaries`, `goals`.
 - [x] **2.4. Sửa & Xóa Giao dịch với Hoàn tác (Undo)**
   - *Xong khi:* Xóa giao dịch với thao tác vuốt Dismissible và Snackbar xác nhận; WriteBatch tự động hoàn trả số dư ví và tổng tháng.
 - [x] **2.5. Danh sách Giao dịch & Bộ lọc**
   - *Xong khi:* Lọc theo loại (Tất cả, Chi, Thu, Gửi tiết kiệm, Chuyển ví); cập nhật tức thì từ Firestore realtime stream.
-- [ ] **2.6. Kiểm thử Security Rules trên Emulator**
-  - *Xong khi:* Bộ test rule chạy qua Firebase Emulator chặn thành công truy cập trái phép và dữ liệu không hợp lệ.
+- [x] **2.6. Kiểm thử Security Rules trên Emulator**
+  - *Xong khi:* Bộ test rule chạy qua Firebase Emulator chặn thành công truy cập trái phép và dữ liệu không hợp lệ (`tool/firestore_rules_test.mjs`).
 
 ---
 
@@ -54,7 +54,7 @@ Tiến độ phát triển được chia theo 5 giai đoạn roadmap chính quy 
 > **Mục tiêu:** Giúp người dùng nắm bắt kế hoạch tài chính từng tháng. Xong khi đổi một khoản chi thì thanh ngân sách đổi ngay lập tức.
 
 - [x] **3.1. Thiết lập Ngân sách Tháng**
-  - *Xong khi:* Modal `SetBudgetSheet` đặt và chỉnh sửa dự tính chi / dự tính thu theo từng danh mục cho từng `monthKey`.
+  - *Xong khi:* Modal `BudgetSheet` đặt và chỉnh sửa dự tính chi / dự tính thu theo từng danh mục cho từng `monthKey`.
 - [x] **3.2. Tính năng "Sao chép từ tháng trước"**
   - *Xong khi:* Nút bấm sao chép toàn bộ dự tính từ tháng liền kề vào Firestore chỉ với 1 chạm.
 - [x] **3.3. Thanh hiển thị Ngân sách `BudgetBar`**
@@ -70,9 +70,9 @@ Tiến độ phát triển được chia theo 5 giai đoạn roadmap chính quy 
 > **Mục tiêu:** Biến mục tiêu tiết kiệm thành tiến độ trực quan mỗi ngày. Xong khi gửi tiền thấy vòng tiến độ chạy và nhận chúc mừng ở mốc đầu tiên.
 
 - [x] **4.1. Tạo & Quản lý Mục tiêu Tiết kiệm**
-  - *Xong khi:* Modal `AddGoalSheet` tạo mục tiêu vào Firestore; chọn hạn, icon và số tiền đích.
+  - *Xong khi:* Modal `GoalSheet` tạo mục tiêu vào Firestore; chọn hạn, icon và số tiền đích.
 - [x] **4.2. Giao dịch Gửi thêm / Rút bớt (Saving Txn)**
-  - *Xong khi:* Nút "Gửi thêm" trên từng mục tiêu kích hoạt `AddTransactionSheet` loại `saving`, tăng `savedAmount` và trừ số dư ví.
+  - *Xong khi:* Nút "Gửi thêm" trên từng mục tiêu kích hoạt `TransactionSheet` loại `saving`, tăng `savedAmount` và trừ số dư ví.
 - [x] **4.3. Vòng tiến độ Quỹ đạo `OrbitProgressRing`**
   - *Xong khi:* Vòng vẽ CustomPainter cam chạy mượt 600ms; cập nhật phần trăm hoàn thành tổng thể và từng mục tiêu.
 - [x] **4.4. Cột mốc (25%, 50%, 75%, 100%) & Chúc mừng**
@@ -94,6 +94,36 @@ Tiến độ phát triển được chia theo 5 giai đoạn roadmap chính quy 
 - [x] **5.3. Kích hoạt Firebase App Check**
   - *Xong khi:* Bảo vệ an toàn backend với Play Integrity và App Attest.
 - [x] **5.5. Hướng dẫn sử dụng & Tutorial Từng bước (User Guide & Onboarding)**
-  - *Xong khi:* Triển khai màn hình `GuideScreen` với 2 chế độ: Step Tutorial (5 bước trực quan với PageView) và Cẩm nang tính năng & FAQ (Accordion giải đáp chi tiết); banner & nút trợ giúp trên trang Tổng quan; chuẩn hóa bo góc 12px theo Mastercard Design; 100% test pass.
+  - *Xong khi:* Triển khai màn hình `GuideScreen` với 2 chế độ: Step Tutorial (5 bước trực quan với PageView) và Cẩm nang tính năng & FAQ (Accordion giải đáp chi tiết); mở từ Cài đặt; chuẩn hóa bo góc 12px theo Mastercard Design; 100% test pass.
 - [ ] **5.4. Kiểm thử Khả năng Truy cập & Thiết bị Thật**
   - *Xong khi:* Kiểm tra độ tương phản màu sắc, cỡ chữ lớn, kiểm thử trên cả Android và iOS thật.
+
+---
+
+## Giai đoạn 6: Hoàn thiện & Tính năng v1.1
+> **Mục tiêu:** Sửa các lỗi lệch số liệu, đủ 18 chức năng MVP theo tiêu chí chấp nhận và bổ sung tính năng v1.1 đã chọn.
+
+- [x] **6.1. Độ tin cậy dữ liệu**
+  - *Xong khi:* `byCategory` lưu đúng dạng map (đọc được cả dữ liệu cũ); lưu không treo khi offline; mỗi document chỉ ghi một lần trong batch; có nút "Tính lại số liệu tháng".
+- [x] **6.2. Rút tiết kiệm (SAV-2)**
+  - *Xong khi:* Rút tạo giao dịch `saving` có `isWithdrawal`, số đã gom không âm (ADR-0003).
+- [x] **6.3. Giao dịch định kỳ (TXN-5)**
+  - *Xong khi:* Ghi bù đúng các kỳ khi mở app, chạy lặp lại không sinh trùng (ADR-0004).
+- [x] **6.4. Cài đặt đầy đủ**
+  - *Xong khi:* Quản lý ví, danh mục (thêm, sửa, ẩn, sắp xếp), ngày bắt đầu tháng, giờ nhắc, đăng xuất, liên kết tài khoản khách.
+- [x] **6.5. Xuất CSV & xóa tài khoản (DATA-1)**
+  - *Xong khi:* Xuất theo khoảng ngày; xóa tài khoản xác nhận hai bước và xác thực lại trước khi xóa dữ liệu.
+- [x] **6.6. Khóa ứng dụng (SEC-1)**
+  - *Xong khi:* Khóa khi mở app và sau hơn 1 phút ở nền. Còn cần thử trên thiết bị thật (mục 5.4).
+- [x] **6.10. Khoản chi cố định (TXN-6)**
+  - *Xong khi:* Tick trên Tổng quan hoặc màn riêng thì trừ ví đúng một lần, bỏ tick thì hoàn lại, mỗi tháng một danh sách mới.
+- [x] **6.11. Nhắc nhở, riêng tư & font**
+  - *Xong khi:* Nhắc hạn khoản cố định; không nhắc ngày đã ghi; che đa nhiệm khi bật khóa; cẩm nang có tính năng mới; đóng gói Plus Jakarta Sans.
+- [x] **6.12. CI & tối ưu báo cáo**
+  - *Xong khi:* GitHub Actions chạy format, analyze, test và test rules; báo cáo quý và năm chỉ đọc 5 khoản chi lớn nhất; bỏ index không dùng.
+- [ ] **6.7. Deploy rules và index mới**
+  - *Xong khi:* `firestore.rules` (thêm `isWithdrawal`, chặn ghi trùng định kỳ) và `firestore.indexes.json` đã được deploy lên project dev và prod.
+- [ ] **6.8. Chuẩn bị phát hành**
+  - *Xong khi:* Đổi `applicationId` khỏi `com.yourname.quy_dao`, có khóa ký release riêng, cấu hình URL scheme Google và Sign in with Apple cho iOS.
+- [ ] **6.9. Tự gom phần dư cuối tháng (SAV-5)**
+  - *Xong khi:* Gợi ý chuyển phần dư vào mục tiêu, chỉ ghi khi người dùng xác nhận.

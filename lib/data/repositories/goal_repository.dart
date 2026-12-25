@@ -1,163 +1,134 @@
-/// Repository mục tiêu tiết kiệm (SavingGoal).
+/// Repository mục tiêu tiết kiệm.
 ///
-/// Lưu ý: savedAmount KHÔNG được cập nhật trực tiếp ở đây.
-/// savedAmount chỉ thay đổi qua WriteBatch trong TransactionRepository
-/// khi có giao dịch loại 'saving'.
+/// `savedAmount` chỉ thay đổi qua batch của giao dịch `saving`, trừ số tiền đã
+/// có sẵn được nhập lúc tạo mục tiêu.
 library;
 
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-
 import 'package:quy_dao/data/firestore_paths.dart';
+import 'package:quy_dao/data/models/domain_values.dart';
 import 'package:quy_dao/data/models/saving_goal.dart';
 import 'package:quy_dao/data/repositories/app_providers.dart';
-
-// ---------------------------------------------------------------------------
-// Interface
-// ---------------------------------------------------------------------------
+import 'package:quy_dao/data/repositories/firestore_dates.dart';
+import 'package:quy_dao/data/repositories/offline_write.dart';
 
 abstract interface class GoalRepository {
-  /// Stream danh sách mục tiêu active, sắp xếp theo ngày tạo.
-  Stream<List<SavingGoal>> watchActiveGoals(String uid);
-
-  /// Stream tất cả mục tiêu (kể cả completed/archived).
+  /// Mọi mục tiêu, kể cả đã hoàn thành hoặc lưu trữ, mới tạo trước.
   Stream<List<SavingGoal>> watchAllGoals(String uid);
 
-  /// Tạo mục tiêu mới.
   Future<String> createGoal(String uid, SavingGoal goal);
 
-  /// Cập nhật thông tin mục tiêu (tên, targetAmount, targetDate, icon, colorToken).
+  /// Cập nhật thông tin và trạng thái, không đụng tới `savedAmount`.
   Future<void> updateGoal(String uid, SavingGoal goal);
 
-  /// Cập nhật trạng thái (active/completed/archived) và milestonesReached.
-  Future<void> updateGoalStatus(
+  /// Ghi nhận cột mốc mới và trạng thái sau khi số tiền đã gom thay đổi.
+  Future<void> updateProgress(
     String uid,
     String goalId, {
     required String status,
-    int? milestoneReached,
+    List<int> newMilestones = const <int>[],
     DateTime? completedAt,
   });
 
-  /// Lấy một mục tiêu theo ID.
-  Future<SavingGoal?> getGoal(String uid, String goalId);
+  Future<void> setStatus(String uid, String goalId, String status);
 }
-
-// ---------------------------------------------------------------------------
-// Helpers
-// ---------------------------------------------------------------------------
-
-SavingGoal _fromDoc(DocumentSnapshot<Map<String, dynamic>> doc) {
-  final data = doc.data()!;
-  final json = <String, dynamic>{...data, 'id': doc.id};
-  // Firestore Timestamp → ISO String
-  for (final key in ['startDate', 'targetDate', 'completedAt']) {
-    if (json[key] is Timestamp) {
-      json[key] = (json[key] as Timestamp).toDate().toIso8601String();
-    }
-  }
-  return SavingGoal.fromJson(json);
-}
-
-Map<String, dynamic> _toFirestore(SavingGoal goal) => {
-  'name': goal.name,
-  'targetAmount': goal.targetAmount,
-  'savedAmount': goal.savedAmount,
-  'startDate': Timestamp.fromDate(goal.startDate),
-  'targetDate': Timestamp.fromDate(goal.targetDate),
-  'icon': goal.icon,
-  'colorToken': goal.colorToken,
-  'status': goal.status,
-  'milestonesReached': goal.milestonesReached,
-  if (goal.completedAt != null)
-    'completedAt': Timestamp.fromDate(goal.completedAt!),
-};
-
-// ---------------------------------------------------------------------------
-// Implementation
-// ---------------------------------------------------------------------------
 
 class FirestoreGoalRepository implements GoalRepository {
   FirestoreGoalRepository(this._firestore);
 
   final FirebaseFirestore _firestore;
 
-  CollectionReference<Map<String, dynamic>> _col(String uid) =>
+  CollectionReference<Map<String, dynamic>> _goals(String uid) =>
       _firestore.collection(FirestorePaths.goalsCollection(uid));
 
   @override
-  Stream<List<SavingGoal>> watchActiveGoals(String uid) =>
-      _col(uid).where('status', isEqualTo: 'active').snapshots().map((s) {
-        final list = s.docs.map(_fromDoc).toList();
-        list.sort((a, b) => b.startDate.compareTo(a.startDate));
-        return list;
-      });
-
-  @override
   Stream<List<SavingGoal>> watchAllGoals(String uid) =>
-      _col(uid).snapshots().map((s) {
-        final list = s.docs.map(_fromDoc).toList();
-        list.sort((a, b) => b.startDate.compareTo(a.startDate));
-        return list;
-      });
+      _goals(uid).snapshots().map(
+        (snapshot) =>
+            snapshot.docs.map(_fromDoc).toList()
+              ..sort((a, b) => b.startDate.compareTo(a.startDate)),
+      );
 
   @override
   Future<String> createGoal(String uid, SavingGoal goal) async {
-    final ref = goal.id.isEmpty ? _col(uid).doc() : _col(uid).doc(goal.id);
-    await ref.set(_toFirestore(goal));
+    final ref = _goals(uid).doc(goal.id.isEmpty ? null : goal.id);
+    await commitOfflineFirst(
+      ref.set(<String, dynamic>{
+        ..._editableFields(goal),
+        'savedAmount': goal.savedAmount,
+        'startDate': Timestamp.fromDate(goal.startDate),
+      }),
+    );
     return ref.id;
   }
 
   @override
-  Future<void> updateGoal(String uid, SavingGoal goal) =>
-      _col(uid).doc(goal.id).update({
+  Future<void> updateGoal(String uid, SavingGoal goal) => commitOfflineFirst(
+    _goals(uid).doc(goal.id).update(<String, dynamic>{
+      ..._editableFields(goal),
+      if (goal.completedAt == null) 'completedAt': FieldValue.delete(),
+    }),
+  );
+
+  @override
+  Future<void> updateProgress(
+    String uid,
+    String goalId, {
+    required String status,
+    List<int> newMilestones = const <int>[],
+    DateTime? completedAt,
+  }) => commitOfflineFirst(
+    _goals(uid).doc(goalId).update(<String, dynamic>{
+      'status': status,
+      if (newMilestones.isNotEmpty)
+        'milestonesReached': FieldValue.arrayUnion(newMilestones),
+      if (completedAt != null)
+        'completedAt': Timestamp.fromDate(completedAt)
+      else if (status == GoalStatus.active)
+        'completedAt': FieldValue.delete(),
+    }),
+  );
+
+  @override
+  Future<void> setStatus(String uid, String goalId, String status) =>
+      commitOfflineFirst(
+        _goals(uid).doc(goalId).update(<String, dynamic>{'status': status}),
+      );
+
+  static SavingGoal _fromDoc(DocumentSnapshot<Map<String, dynamic>> doc) =>
+      SavingGoal.fromJson(<String, dynamic>{
+        ...timestampsToIso(doc.data()!, const <String>[
+          'startDate',
+          'targetDate',
+          'completedAt',
+        ]),
+        'id': doc.id,
+      });
+
+  static Map<String, dynamic> _editableFields(SavingGoal goal) =>
+      <String, dynamic>{
         'name': goal.name,
         'targetAmount': goal.targetAmount,
         'targetDate': Timestamp.fromDate(goal.targetDate),
         'icon': goal.icon,
         'colorToken': goal.colorToken,
-        // savedAmount KHÔNG cập nhật ở đây — chỉ qua WriteBatch của transaction
-      });
-
-  @override
-  Future<void> updateGoalStatus(
-    String uid,
-    String goalId, {
-    required String status,
-    int? milestoneReached,
-    DateTime? completedAt,
-  }) {
-    final data = <String, dynamic>{'status': status};
-    if (milestoneReached != null) {
-      data['milestonesReached'] = FieldValue.arrayUnion([milestoneReached]);
-    }
-    if (completedAt != null) {
-      data['completedAt'] = Timestamp.fromDate(completedAt);
-    }
-    return _col(uid).doc(goalId).update(data);
-  }
-
-  @override
-  Future<SavingGoal?> getGoal(String uid, String goalId) async {
-    final doc = await _col(uid).doc(goalId).get();
-    if (!doc.exists) return null;
-    return _fromDoc(doc);
-  }
+        'status': goal.status,
+        'milestonesReached': goal.milestonesReached,
+        if (goal.completedAt != null)
+          'completedAt': Timestamp.fromDate(goal.completedAt!),
+      };
 }
-
-// ---------------------------------------------------------------------------
-// Riverpod Providers
-// ---------------------------------------------------------------------------
 
 final goalRepositoryProvider = Provider<GoalRepository>(
   (ref) => FirestoreGoalRepository(ref.watch(firestoreProvider)),
   name: 'goalRepositoryProvider',
 );
 
-/// Stream mục tiêu active của user.
-final activeGoalsStreamProvider = StreamProvider.autoDispose<List<SavingGoal>>((
+final allGoalsStreamProvider = StreamProvider.autoDispose<List<SavingGoal>>((
   ref,
 ) {
   final uid = ref.watch(currentUidProvider);
-  if (uid == null) return Stream.value(const []);
-  return ref.watch(goalRepositoryProvider).watchActiveGoals(uid);
-}, name: 'activeGoalsStreamProvider');
+  if (uid == null) return Stream.value(const <SavingGoal>[]);
+  return ref.watch(goalRepositoryProvider).watchAllGoals(uid);
+}, name: 'allGoalsStreamProvider');

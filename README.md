@@ -6,35 +6,29 @@
 
 ## 🌟 Tính Năng Nổi Bật
 
-### 1. Quản lý Thu Chi & Đa Ví (Core Transactions)
-- **Nhập nhanh dưới 10 giây:** Hỗ trợ 4 nghiệp vụ: *Chi tiêu*, *Thu nhập*, *Chuyển ví*, và *Gửi tiết kiệm*.
-- **Toàn vẹn dữ liệu tuyệt đối:** Sử dụng 1 `WriteBatch` duy nhất cập nhật đồng thời số dư ví, tổng kết tháng (`monthSummaries`), và số tiền gom của mục tiêu (`goals`).
-- **Thao tác vuốt trực quan:** Vuốt để xóa giao dịch kèm SnackBar Hoàn tác (Undo) trong 5 giây.
-- **Quản lý nhiều ví & danh mục:** Hỗ trợ ví tiền mặt, ngân hàng, ví điện tử; bộ 12 danh mục thu/chi mặc định kèm icon và màu sắc nhận diện.
+### 1. Thu chi & ví
+- Ghi nhanh từ nút `+` ở mọi tab: Chi, Thu, Chuyển ví, Gửi và Rút tiết kiệm. Bàn phím số có phím 000, nhớ ví và danh mục dùng gần nhất.
+- Vuốt trái để xóa (Hoàn tác trong 5 giây), vuốt phải để sửa. Tìm không dấu, lọc kết hợp theo ví, danh mục và loại.
+- Khoản chi cố định hằng tháng: liệt kê một lần, chi xong tick để trừ ví, bỏ tick để hoàn lại.
+- Giao dịch định kỳ (lương, tiền nhà, gói thuê bao) tự ghi khi đến hạn và mở app.
+- Số dư ví, tổng tháng và mục tiêu cập nhật trong một `WriteBatch`, ghi được cả khi offline.
 
-### 2. Ngân sách & Dự tính vs Thực tế (Budgets)
-- **Kế hoạch tài chính từng tháng:** Đặt và theo dõi ngân sách chi / dự tính thu theo từng danh mục.
-- **Sao chép từ tháng trước:** Tái sử dụng kế hoạch tháng cũ chỉ với 1 chạm.
-- **Thanh đo ngân sách `BudgetBar`:** Hiển thị 3 trạng thái (Bình thường, Chạm ngưỡng $\ge 80\%$, Vượt ngân sách $> 100\%$) bằng màu sắc và ngôn ngữ trung tính, không phán xét.
-- **Thẻ "Còn có thể chi":** Tính toán tức thì số tiền còn được chi và hạn mức chi trung bình mỗi ngày còn lại trong tháng.
-- **Cảnh báo ngân sách thông minh:** Tự động kích hoạt thông báo cục bộ khi chi tiêu chạm ngưỡng 80% và 100%.
+### 2. Ngân sách
+- Dự tính thu và chi theo danh mục từng tháng, sao chép từ tháng trước, so sánh với thực tế.
+- "Còn có thể chi" và mức chi mỗi ngày, tính theo ngày bắt đầu tháng tùy chọn (1–28).
+- Báo khi một danh mục chạm 80% và 100%, mỗi mức một lần mỗi tháng.
 
-### 3. Mục tiêu Tiết kiệm & Động lực Quỹ đạo (Savings & Motivation)
-- **Vòng tiến độ Quỹ đạo `OrbitProgressRing`:** Hiệu ứng CustomPainter cung cam chạy 600ms với hành tinh quay quanh quỹ đạo.
-- **Cột mốc tích lũy (25%, 50%, 75%, 100%):** Hộp thoại chúc mừng `MilestoneCelebrationDialog` rực rỡ kèm lời nhắn động lực theo thời gian còn lại.
-- **Streak ghi chép & Nút "Hôm nay không chi":** Duy trì thói quen tài chính tích cực mỗi ngày mà không gây áp lực.
-- **Nhắc nhở hằng ngày 21:00:** Lên lịch thông báo cục bộ định kỳ theo múi giờ `Asia/Ho_Chi_Minh`.
+### 3. Tiết kiệm & động lực
+- Mục tiêu có hạn, số cần gom mỗi tháng, trạng thái Đúng tiến độ / Chậm / Quá hạn, bốn cột mốc 25–50–75–100%.
+- Chuỗi ngày ghi chép, nút "Hôm nay không chi", tổng kết khi xem lại tháng đã qua.
+- Nhắc ghi chép hằng ngày (mặc định 21:00, đổi giờ hoặc tắt trong Cài đặt).
 
-### 4. Báo cáo Chi tiết & Trực quan hóa (Reports)
-- **Biểu đồ Donut Chart:** Phân bổ chi tiêu theo danh mục với bảng màu Mastercard sang trọng (`fl_chart`), chạm lát cắt để phóng to xem chi tiết.
-- **So sánh Thu & Chi:** Đối chiếu trực quan dòng tiền theo chu kỳ Tháng, Quý, Năm.
-- **Top 5 khoản chi lớn nhất:** Tự động phát hiện các khoản chi tiêu lớn nhất trong kỳ.
+### 4. Báo cáo
+- Theo tháng, quý, năm: cơ cấu chi, đường thu chi 6 hoặc 12 tháng, dự tính và thực tế, 5 khoản chi lớn nhất.
 
-### 5. Hoàn thiện 4 Trạng thái Chung
-- **Skeleton Loading:** Hiệu ứng xung nhịp Shimmer kem ấm đồng dạng nội dung (`SkeletonBox`), loại bỏ hoàn toàn spinner toàn trang.
-- **Empty State:** Trạng thái rỗng có icon minh họa và nút hành động nhanh (`EmptyStateView`).
-- **Error State:** Thông báo lỗi ngắn gọn kèm nút Thử lại (`ErrorStateView`).
-- **Offline Banner:** Dải thông báo offline nhẹ nhàng, đồng bộ mượt mà khi có mạng trở lại (`OfflineBanner`).
+### 5. Dữ liệu & bảo mật
+- Khóa bằng vân tay, khuôn mặt hoặc mã khóa màn hình.
+- Xuất CSV theo khoảng ngày, liên kết tài khoản khách, xóa tài khoản kèm toàn bộ dữ liệu.
 
 ---
 
@@ -48,7 +42,7 @@
 - **Thông báo Cục bộ:** `flutter_local_notifications` & `timezone`
 - **Biểu đồ:** `fl_chart`
 - **Model sinh mã:** `freezed`, `json_serializable`, `build_runner`
-- **Kiểm thử:** `flutter_test`, `fake_cloud_firestore`, `mocktail` (100% Pass)
+- **Kiểm thử:** `flutter_test`, `fake_cloud_firestore`, `mocktail`
 
 ---
 
@@ -56,11 +50,11 @@
 
 ```text
 lib/
-├── bootstrap.dart                  # Khởi tạo App Check, Notifications, Firebase
+├── bootstrap.dart                  # Khởi tạo Firebase, App Check, tùy chọn thiết bị
 ├── app.dart                        # MaterialApp theme & router
 ├── core/                           # Tiện ích dùng chung toàn ứng dụng
-│   ├── routing/                    # Cấu hình GoRouter (4 tabs shell + root routes)
-│   ├── services/                   # NotificationService (local notifications)
+│   ├── router/                     # GoRouter: 4 tab + điều hướng theo phiên đăng nhập
+│   ├── services/                   # Thông báo, sinh trắc học, chia sẻ file, tùy chọn
 │   ├── strings/                    # Toàn bộ hằng số chuỗi UI tiếng Việt (AppStrings)
 │   ├── theme/                      # AppTokens (màu sắc, typography, border radius)
 │   ├── utils/                      # money_format, month_key (hàm thuần)
@@ -71,12 +65,15 @@ lib/
 │   ├── providers/                  # Real-time state providers
 │   └── repositories/               # Auth, User, Wallet, Category, Tx, Budget, Goal
 └── features/                       # Các tính năng theo mô hình Feature-First
-    ├── auth/                       # Đăng nhập Google, Email, Khách
-    ├── home/                       # Tab Tổng quan (Overview), Streak, Quick Actions
-    ├── transactions/               # Tab Giao dịch & AddTransactionSheet
-    ├── budgets/                    # Tab Ngân sách & SetBudgetSheet
-    ├── savings/                    # Tab Tiết kiệm, AddGoalSheet & Milestone Celebration
-    └── reports/                    # Màn hình Báo cáo Chi tiết & Donut Chart
+    ├── auth/                       # Chào mừng, đăng nhập, thiết lập, khóa app
+    ├── home/                       # Khung 4 tab, Tổng quan, streak
+    ├── transactions/               # Tab Giao dịch & TransactionSheet
+    ├── budgets/                    # Tab Ngân sách & BudgetSheet
+    ├── savings/                    # Tab Tiết kiệm, chi tiết mục tiêu, cột mốc
+    ├── reports/                    # Báo cáo
+    ├── recurring/                  # Giao dịch định kỳ
+    ├── guide/                      # Hướng dẫn sử dụng
+    └── settings/                   # Cài đặt, ví, danh mục, xuất dữ liệu
 ```
 
 ---
@@ -102,6 +99,10 @@ dart run build_runner build --delete-conflicting-outputs
   ```bash
   flutter run -t lib/main_prod.dart
   ```
+- **Đăng nhập Google trên Android** cần truyền OAuth Web Client ID:
+  ```bash
+  flutter run -t lib/main_dev.dart --dart-define=GOOGLE_SERVER_CLIENT_ID=<web-client-id>
+  ```
 
 ---
 
@@ -117,7 +118,8 @@ Dự án áp dụng quy chuẩn phân tích tĩnh nghiêm ngặt và kiểm th�
   ```bash
   flutter analyze
   ```
-- **Chạy toàn bộ 32 Unit & Widget Tests:**
+- **CI:** GitHub Actions (`.github/workflows/ci.yml`) chạy format, analyze, test và test rules cho mỗi pull request và khi push lên `main`.
+- **Chạy toàn bộ Unit & Widget Tests:**
   ```bash
   flutter test
   ```

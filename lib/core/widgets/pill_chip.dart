@@ -8,51 +8,71 @@ class PillChip extends StatelessWidget {
     required this.isSelected,
     required this.onTap,
     this.icon,
+    this.onClear,
   });
 
   final String label;
   final bool isSelected;
   final VoidCallback onTap;
-  final Widget? icon;
+  final IconData? icon;
+
+  /// Có giá trị thì hiện nút × để bỏ lựa chọn.
+  final VoidCallback? onClear;
 
   @override
   Widget build(BuildContext context) {
-    final bgColor = isSelected ? AppTokens.inkBlack : AppTokens.white;
-    final fgColor = isSelected ? AppTokens.canvasCream : AppTokens.inkBlack;
-    final borderColor = isSelected ? AppTokens.inkBlack : AppTokens.dustTaupe;
-
-    return GestureDetector(
-      onTap: onTap,
-      behavior: HitTestBehavior.opaque,
-      child: AnimatedContainer(
-        duration: const Duration(milliseconds: 200),
-        padding: const EdgeInsets.symmetric(
-          horizontal: AppTokens.space16,
-          vertical: AppTokens.space8,
+    final foreground = isSelected ? AppTokens.canvasCream : AppTokens.inkBlack;
+    return Semantics(
+      button: true,
+      selected: isSelected,
+      child: Material(
+        color: isSelected ? AppTokens.inkBlack : AppTokens.white,
+        shape: StadiumBorder(
+          side: BorderSide(
+            color: isSelected ? AppTokens.inkBlack : AppTokens.dustTaupe,
+          ),
         ),
-        decoration: BoxDecoration(
-          color: bgColor,
-          borderRadius: BorderRadius.circular(AppTokens.radiusButton),
-          border: Border.all(color: borderColor, width: 1.0),
-        ),
-        child: Row(
-          mainAxisSize: MainAxisSize.min,
-          children: <Widget>[
-            if (icon != null) ...<Widget>[
-              icon!,
-              const SizedBox(width: AppTokens.space8),
-            ],
-            Text(
-              label,
-              style: TextStyle(
-                fontFamily: AppTokens.fontFamilyPrimary,
-                fontFamilyFallback: AppTokens.fontFamilyFallbacks,
-                fontSize: 14.0,
-                fontWeight: AppTokens.weightMedium,
-                color: fgColor,
+        clipBehavior: Clip.antiAlias,
+        child: InkWell(
+          onTap: onTap,
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(minHeight: 40.0),
+            child: Padding(
+              padding: const EdgeInsets.symmetric(
+                horizontal: AppTokens.space16,
+              ),
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: <Widget>[
+                  if (icon != null) ...<Widget>[
+                    Icon(icon, size: 16.0, color: foreground),
+                    const SizedBox(width: 6.0),
+                  ],
+                  Text(
+                    label,
+                    style: TextStyle(
+                      fontSize: 14.0,
+                      fontWeight: AppTokens.weightMedium,
+                      color: foreground,
+                    ),
+                  ),
+                  if (onClear != null)
+                    GestureDetector(
+                      behavior: HitTestBehavior.opaque,
+                      onTap: onClear,
+                      child: Padding(
+                        padding: const EdgeInsets.only(left: 6.0),
+                        child: Icon(
+                          Icons.close_rounded,
+                          size: 18.0,
+                          color: foreground,
+                        ),
+                      ),
+                    ),
+                ],
               ),
             ),
-          ],
+          ),
         ),
       ),
     );

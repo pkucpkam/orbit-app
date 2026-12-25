@@ -16,7 +16,9 @@ T _$identity<T>(T value) => value;
 mixin _$Transaction {
 
  String get id; String get type;// 'income', 'expense', 'transfer', 'saving'
- int get amount; String get walletId; String? get toWalletId; String? get categoryId; String? get goalId; String get note; DateTime get date; String get monthKey; String? get recurringId; DateTime? get createdAt; DateTime? get updatedAt;
+ int get amount; String get walletId; String? get toWalletId; String? get categoryId; String? get goalId; String get note; DateTime get date; String get monthKey; String? get recurringId;/// `true` khi giao dịch `saving` là rút tiền từ mục tiêu về ví.
+ bool get isWithdrawal;/// Đang chờ đồng bộ lên máy chủ; chỉ tồn tại phía client, không lưu.
+@JsonKey(includeFromJson: false, includeToJson: false) bool get isPending; DateTime? get createdAt; DateTime? get updatedAt;
 /// Create a copy of Transaction
 /// with the given fields replaced by the non-null parameter values.
 @JsonKey(includeFromJson: false, includeToJson: false)
@@ -29,16 +31,16 @@ $TransactionCopyWith<Transaction> get copyWith => _$TransactionCopyWithImpl<Tran
 
 @override
 bool operator ==(Object other) {
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is Transaction&&(identical(other.id, id) || other.id == id)&&(identical(other.type, type) || other.type == type)&&(identical(other.amount, amount) || other.amount == amount)&&(identical(other.walletId, walletId) || other.walletId == walletId)&&(identical(other.toWalletId, toWalletId) || other.toWalletId == toWalletId)&&(identical(other.categoryId, categoryId) || other.categoryId == categoryId)&&(identical(other.goalId, goalId) || other.goalId == goalId)&&(identical(other.note, note) || other.note == note)&&(identical(other.date, date) || other.date == date)&&(identical(other.monthKey, monthKey) || other.monthKey == monthKey)&&(identical(other.recurringId, recurringId) || other.recurringId == recurringId)&&(identical(other.createdAt, createdAt) || other.createdAt == createdAt)&&(identical(other.updatedAt, updatedAt) || other.updatedAt == updatedAt));
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is Transaction&&(identical(other.id, id) || other.id == id)&&(identical(other.type, type) || other.type == type)&&(identical(other.amount, amount) || other.amount == amount)&&(identical(other.walletId, walletId) || other.walletId == walletId)&&(identical(other.toWalletId, toWalletId) || other.toWalletId == toWalletId)&&(identical(other.categoryId, categoryId) || other.categoryId == categoryId)&&(identical(other.goalId, goalId) || other.goalId == goalId)&&(identical(other.note, note) || other.note == note)&&(identical(other.date, date) || other.date == date)&&(identical(other.monthKey, monthKey) || other.monthKey == monthKey)&&(identical(other.recurringId, recurringId) || other.recurringId == recurringId)&&(identical(other.isWithdrawal, isWithdrawal) || other.isWithdrawal == isWithdrawal)&&(identical(other.isPending, isPending) || other.isPending == isPending)&&(identical(other.createdAt, createdAt) || other.createdAt == createdAt)&&(identical(other.updatedAt, updatedAt) || other.updatedAt == updatedAt));
 }
 
 @JsonKey(includeFromJson: false, includeToJson: false)
 @override
-int get hashCode => Object.hash(runtimeType,id,type,amount,walletId,toWalletId,categoryId,goalId,note,date,monthKey,recurringId,createdAt,updatedAt);
+int get hashCode => Object.hash(runtimeType,id,type,amount,walletId,toWalletId,categoryId,goalId,note,date,monthKey,recurringId,isWithdrawal,isPending,createdAt,updatedAt);
 
 @override
 String toString() {
-  return 'Transaction(id: $id, type: $type, amount: $amount, walletId: $walletId, toWalletId: $toWalletId, categoryId: $categoryId, goalId: $goalId, note: $note, date: $date, monthKey: $monthKey, recurringId: $recurringId, createdAt: $createdAt, updatedAt: $updatedAt)';
+  return 'Transaction(id: $id, type: $type, amount: $amount, walletId: $walletId, toWalletId: $toWalletId, categoryId: $categoryId, goalId: $goalId, note: $note, date: $date, monthKey: $monthKey, recurringId: $recurringId, isWithdrawal: $isWithdrawal, isPending: $isPending, createdAt: $createdAt, updatedAt: $updatedAt)';
 }
 
 
@@ -49,7 +51,7 @@ abstract mixin class $TransactionCopyWith<$Res>  {
   factory $TransactionCopyWith(Transaction value, $Res Function(Transaction) _then) = _$TransactionCopyWithImpl;
 @useResult
 $Res call({
- String id, String type, int amount, String walletId, String? toWalletId, String? categoryId, String? goalId, String note, DateTime date, String monthKey, String? recurringId, DateTime? createdAt, DateTime? updatedAt
+ String id, String type, int amount, String walletId, String? toWalletId, String? categoryId, String? goalId, String note, DateTime date, String monthKey, String? recurringId, bool isWithdrawal,@JsonKey(includeFromJson: false, includeToJson: false) bool isPending, DateTime? createdAt, DateTime? updatedAt
 });
 
 
@@ -66,7 +68,7 @@ class _$TransactionCopyWithImpl<$Res>
 
 /// Create a copy of Transaction
 /// with the given fields replaced by the non-null parameter values.
-@pragma('vm:prefer-inline') @override $Res call({Object? id = null,Object? type = null,Object? amount = null,Object? walletId = null,Object? toWalletId = freezed,Object? categoryId = freezed,Object? goalId = freezed,Object? note = null,Object? date = null,Object? monthKey = null,Object? recurringId = freezed,Object? createdAt = freezed,Object? updatedAt = freezed,}) {
+@pragma('vm:prefer-inline') @override $Res call({Object? id = null,Object? type = null,Object? amount = null,Object? walletId = null,Object? toWalletId = freezed,Object? categoryId = freezed,Object? goalId = freezed,Object? note = null,Object? date = null,Object? monthKey = null,Object? recurringId = freezed,Object? isWithdrawal = null,Object? isPending = null,Object? createdAt = freezed,Object? updatedAt = freezed,}) {
   return _then(_self.copyWith(
 id: null == id ? _self.id : id // ignore: cast_nullable_to_non_nullable
 as String,type: null == type ? _self.type : type // ignore: cast_nullable_to_non_nullable
@@ -79,7 +81,9 @@ as String?,note: null == note ? _self.note : note // ignore: cast_nullable_to_no
 as String,date: null == date ? _self.date : date // ignore: cast_nullable_to_non_nullable
 as DateTime,monthKey: null == monthKey ? _self.monthKey : monthKey // ignore: cast_nullable_to_non_nullable
 as String,recurringId: freezed == recurringId ? _self.recurringId : recurringId // ignore: cast_nullable_to_non_nullable
-as String?,createdAt: freezed == createdAt ? _self.createdAt : createdAt // ignore: cast_nullable_to_non_nullable
+as String?,isWithdrawal: null == isWithdrawal ? _self.isWithdrawal : isWithdrawal // ignore: cast_nullable_to_non_nullable
+as bool,isPending: null == isPending ? _self.isPending : isPending // ignore: cast_nullable_to_non_nullable
+as bool,createdAt: freezed == createdAt ? _self.createdAt : createdAt // ignore: cast_nullable_to_non_nullable
 as DateTime?,updatedAt: freezed == updatedAt ? _self.updatedAt : updatedAt // ignore: cast_nullable_to_non_nullable
 as DateTime?,
   ));
@@ -166,10 +170,10 @@ return $default(_that);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( String id,  String type,  int amount,  String walletId,  String? toWalletId,  String? categoryId,  String? goalId,  String note,  DateTime date,  String monthKey,  String? recurringId,  DateTime? createdAt,  DateTime? updatedAt)?  $default,{required TResult orElse(),}) {final _that = this;
+@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( String id,  String type,  int amount,  String walletId,  String? toWalletId,  String? categoryId,  String? goalId,  String note,  DateTime date,  String monthKey,  String? recurringId,  bool isWithdrawal, @JsonKey(includeFromJson: false, includeToJson: false)  bool isPending,  DateTime? createdAt,  DateTime? updatedAt)?  $default,{required TResult orElse(),}) {final _that = this;
 switch (_that) {
 case _Transaction() when $default != null:
-return $default(_that.id,_that.type,_that.amount,_that.walletId,_that.toWalletId,_that.categoryId,_that.goalId,_that.note,_that.date,_that.monthKey,_that.recurringId,_that.createdAt,_that.updatedAt);case _:
+return $default(_that.id,_that.type,_that.amount,_that.walletId,_that.toWalletId,_that.categoryId,_that.goalId,_that.note,_that.date,_that.monthKey,_that.recurringId,_that.isWithdrawal,_that.isPending,_that.createdAt,_that.updatedAt);case _:
   return orElse();
 
 }
@@ -187,10 +191,10 @@ return $default(_that.id,_that.type,_that.amount,_that.walletId,_that.toWalletId
 /// }
 /// ```
 
-@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( String id,  String type,  int amount,  String walletId,  String? toWalletId,  String? categoryId,  String? goalId,  String note,  DateTime date,  String monthKey,  String? recurringId,  DateTime? createdAt,  DateTime? updatedAt)  $default,) {final _that = this;
+@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( String id,  String type,  int amount,  String walletId,  String? toWalletId,  String? categoryId,  String? goalId,  String note,  DateTime date,  String monthKey,  String? recurringId,  bool isWithdrawal, @JsonKey(includeFromJson: false, includeToJson: false)  bool isPending,  DateTime? createdAt,  DateTime? updatedAt)  $default,) {final _that = this;
 switch (_that) {
 case _Transaction():
-return $default(_that.id,_that.type,_that.amount,_that.walletId,_that.toWalletId,_that.categoryId,_that.goalId,_that.note,_that.date,_that.monthKey,_that.recurringId,_that.createdAt,_that.updatedAt);case _:
+return $default(_that.id,_that.type,_that.amount,_that.walletId,_that.toWalletId,_that.categoryId,_that.goalId,_that.note,_that.date,_that.monthKey,_that.recurringId,_that.isWithdrawal,_that.isPending,_that.createdAt,_that.updatedAt);case _:
   throw StateError('Unexpected subclass');
 
 }
@@ -207,10 +211,10 @@ return $default(_that.id,_that.type,_that.amount,_that.walletId,_that.toWalletId
 /// }
 /// ```
 
-@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( String id,  String type,  int amount,  String walletId,  String? toWalletId,  String? categoryId,  String? goalId,  String note,  DateTime date,  String monthKey,  String? recurringId,  DateTime? createdAt,  DateTime? updatedAt)?  $default,) {final _that = this;
+@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( String id,  String type,  int amount,  String walletId,  String? toWalletId,  String? categoryId,  String? goalId,  String note,  DateTime date,  String monthKey,  String? recurringId,  bool isWithdrawal, @JsonKey(includeFromJson: false, includeToJson: false)  bool isPending,  DateTime? createdAt,  DateTime? updatedAt)?  $default,) {final _that = this;
 switch (_that) {
 case _Transaction() when $default != null:
-return $default(_that.id,_that.type,_that.amount,_that.walletId,_that.toWalletId,_that.categoryId,_that.goalId,_that.note,_that.date,_that.monthKey,_that.recurringId,_that.createdAt,_that.updatedAt);case _:
+return $default(_that.id,_that.type,_that.amount,_that.walletId,_that.toWalletId,_that.categoryId,_that.goalId,_that.note,_that.date,_that.monthKey,_that.recurringId,_that.isWithdrawal,_that.isPending,_that.createdAt,_that.updatedAt);case _:
   return null;
 
 }
@@ -222,7 +226,7 @@ return $default(_that.id,_that.type,_that.amount,_that.walletId,_that.toWalletId
 @JsonSerializable()
 
 class _Transaction implements Transaction {
-  const _Transaction({required this.id, required this.type, required this.amount, required this.walletId, this.toWalletId, this.categoryId, this.goalId, this.note = '', required this.date, required this.monthKey, this.recurringId, this.createdAt, this.updatedAt});
+  const _Transaction({required this.id, required this.type, required this.amount, required this.walletId, this.toWalletId, this.categoryId, this.goalId, this.note = '', required this.date, required this.monthKey, this.recurringId, this.isWithdrawal = false, @JsonKey(includeFromJson: false, includeToJson: false) this.isPending = false, this.createdAt, this.updatedAt});
   factory _Transaction.fromJson(Map<String, dynamic> json) => _$TransactionFromJson(json);
 
 @override final  String id;
@@ -237,6 +241,10 @@ class _Transaction implements Transaction {
 @override final  DateTime date;
 @override final  String monthKey;
 @override final  String? recurringId;
+/// `true` khi giao dịch `saving` là rút tiền từ mục tiêu về ví.
+@override@JsonKey() final  bool isWithdrawal;
+/// Đang chờ đồng bộ lên máy chủ; chỉ tồn tại phía client, không lưu.
+@override@JsonKey(includeFromJson: false, includeToJson: false) final  bool isPending;
 @override final  DateTime? createdAt;
 @override final  DateTime? updatedAt;
 
@@ -253,16 +261,16 @@ Map<String, dynamic> toJson() {
 
 @override
 bool operator ==(Object other) {
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is _Transaction&&(identical(other.id, id) || other.id == id)&&(identical(other.type, type) || other.type == type)&&(identical(other.amount, amount) || other.amount == amount)&&(identical(other.walletId, walletId) || other.walletId == walletId)&&(identical(other.toWalletId, toWalletId) || other.toWalletId == toWalletId)&&(identical(other.categoryId, categoryId) || other.categoryId == categoryId)&&(identical(other.goalId, goalId) || other.goalId == goalId)&&(identical(other.note, note) || other.note == note)&&(identical(other.date, date) || other.date == date)&&(identical(other.monthKey, monthKey) || other.monthKey == monthKey)&&(identical(other.recurringId, recurringId) || other.recurringId == recurringId)&&(identical(other.createdAt, createdAt) || other.createdAt == createdAt)&&(identical(other.updatedAt, updatedAt) || other.updatedAt == updatedAt));
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is _Transaction&&(identical(other.id, id) || other.id == id)&&(identical(other.type, type) || other.type == type)&&(identical(other.amount, amount) || other.amount == amount)&&(identical(other.walletId, walletId) || other.walletId == walletId)&&(identical(other.toWalletId, toWalletId) || other.toWalletId == toWalletId)&&(identical(other.categoryId, categoryId) || other.categoryId == categoryId)&&(identical(other.goalId, goalId) || other.goalId == goalId)&&(identical(other.note, note) || other.note == note)&&(identical(other.date, date) || other.date == date)&&(identical(other.monthKey, monthKey) || other.monthKey == monthKey)&&(identical(other.recurringId, recurringId) || other.recurringId == recurringId)&&(identical(other.isWithdrawal, isWithdrawal) || other.isWithdrawal == isWithdrawal)&&(identical(other.isPending, isPending) || other.isPending == isPending)&&(identical(other.createdAt, createdAt) || other.createdAt == createdAt)&&(identical(other.updatedAt, updatedAt) || other.updatedAt == updatedAt));
 }
 
 @JsonKey(includeFromJson: false, includeToJson: false)
 @override
-int get hashCode => Object.hash(runtimeType,id,type,amount,walletId,toWalletId,categoryId,goalId,note,date,monthKey,recurringId,createdAt,updatedAt);
+int get hashCode => Object.hash(runtimeType,id,type,amount,walletId,toWalletId,categoryId,goalId,note,date,monthKey,recurringId,isWithdrawal,isPending,createdAt,updatedAt);
 
 @override
 String toString() {
-  return 'Transaction(id: $id, type: $type, amount: $amount, walletId: $walletId, toWalletId: $toWalletId, categoryId: $categoryId, goalId: $goalId, note: $note, date: $date, monthKey: $monthKey, recurringId: $recurringId, createdAt: $createdAt, updatedAt: $updatedAt)';
+  return 'Transaction(id: $id, type: $type, amount: $amount, walletId: $walletId, toWalletId: $toWalletId, categoryId: $categoryId, goalId: $goalId, note: $note, date: $date, monthKey: $monthKey, recurringId: $recurringId, isWithdrawal: $isWithdrawal, isPending: $isPending, createdAt: $createdAt, updatedAt: $updatedAt)';
 }
 
 
@@ -273,7 +281,7 @@ abstract mixin class _$TransactionCopyWith<$Res> implements $TransactionCopyWith
   factory _$TransactionCopyWith(_Transaction value, $Res Function(_Transaction) _then) = __$TransactionCopyWithImpl;
 @override @useResult
 $Res call({
- String id, String type, int amount, String walletId, String? toWalletId, String? categoryId, String? goalId, String note, DateTime date, String monthKey, String? recurringId, DateTime? createdAt, DateTime? updatedAt
+ String id, String type, int amount, String walletId, String? toWalletId, String? categoryId, String? goalId, String note, DateTime date, String monthKey, String? recurringId, bool isWithdrawal,@JsonKey(includeFromJson: false, includeToJson: false) bool isPending, DateTime? createdAt, DateTime? updatedAt
 });
 
 
@@ -290,7 +298,7 @@ class __$TransactionCopyWithImpl<$Res>
 
 /// Create a copy of Transaction
 /// with the given fields replaced by the non-null parameter values.
-@override @pragma('vm:prefer-inline') $Res call({Object? id = null,Object? type = null,Object? amount = null,Object? walletId = null,Object? toWalletId = freezed,Object? categoryId = freezed,Object? goalId = freezed,Object? note = null,Object? date = null,Object? monthKey = null,Object? recurringId = freezed,Object? createdAt = freezed,Object? updatedAt = freezed,}) {
+@override @pragma('vm:prefer-inline') $Res call({Object? id = null,Object? type = null,Object? amount = null,Object? walletId = null,Object? toWalletId = freezed,Object? categoryId = freezed,Object? goalId = freezed,Object? note = null,Object? date = null,Object? monthKey = null,Object? recurringId = freezed,Object? isWithdrawal = null,Object? isPending = null,Object? createdAt = freezed,Object? updatedAt = freezed,}) {
   return _then(_Transaction(
 id: null == id ? _self.id : id // ignore: cast_nullable_to_non_nullable
 as String,type: null == type ? _self.type : type // ignore: cast_nullable_to_non_nullable
@@ -303,7 +311,9 @@ as String?,note: null == note ? _self.note : note // ignore: cast_nullable_to_no
 as String,date: null == date ? _self.date : date // ignore: cast_nullable_to_non_nullable
 as DateTime,monthKey: null == monthKey ? _self.monthKey : monthKey // ignore: cast_nullable_to_non_nullable
 as String,recurringId: freezed == recurringId ? _self.recurringId : recurringId // ignore: cast_nullable_to_non_nullable
-as String?,createdAt: freezed == createdAt ? _self.createdAt : createdAt // ignore: cast_nullable_to_non_nullable
+as String?,isWithdrawal: null == isWithdrawal ? _self.isWithdrawal : isWithdrawal // ignore: cast_nullable_to_non_nullable
+as bool,isPending: null == isPending ? _self.isPending : isPending // ignore: cast_nullable_to_non_nullable
+as bool,createdAt: freezed == createdAt ? _self.createdAt : createdAt // ignore: cast_nullable_to_non_nullable
 as DateTime?,updatedAt: freezed == updatedAt ? _self.updatedAt : updatedAt // ignore: cast_nullable_to_non_nullable
 as DateTime?,
   ));

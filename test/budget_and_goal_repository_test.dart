@@ -107,7 +107,7 @@ void main() {
       goalRepo = FirestoreGoalRepository(fakeFirestore);
     });
 
-    test('createGoal, updateGoal, and markMilestoneCelebrated', () async {
+    test('createGoal, updateProgress và setStatus', () async {
       final goal = SavingGoal(
         id: '',
         name: 'Quỹ khẩn cấp',
@@ -125,11 +125,11 @@ void main() {
       expect(goalId, isNotEmpty);
 
       // Đánh dấu mốc 25% đã chúc mừng
-      await goalRepo.updateGoalStatus(
+      await goalRepo.updateProgress(
         uid,
         goalId,
         status: 'active',
-        milestoneReached: 25,
+        newMilestones: const [25],
       );
 
       final goalDoc = await fakeFirestore
@@ -139,7 +139,7 @@ void main() {
       expect(goalDoc.data()?['milestonesReached'], contains(25));
 
       // Archive goal
-      await goalRepo.updateGoalStatus(uid, goalId, status: 'archived');
+      await goalRepo.setStatus(uid, goalId, 'archived');
       final archivedDoc = await fakeFirestore
           .collection(FirestorePaths.goalsCollection(uid))
           .doc(goalId)

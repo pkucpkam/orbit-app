@@ -3,10 +3,10 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:quy_dao/core/strings/app_strings.dart';
 import 'package:quy_dao/data/models/saving_goal.dart';
 import 'package:quy_dao/data/repositories/goal_repository.dart';
-import 'package:quy_dao/features/savings/presentation/milestone_celebration_dialog.dart';
+import 'package:quy_dao/features/savings/domain/goal_progress.dart';
 
 void main() {
-  group('calculateNewMilestonesReached (SAV-4)', () {
+  group('evaluateGoal (SAV-4)', () {
     final baseGoal = SavingGoal(
       id: 'g1',
       name: 'Quỹ khẩn cấp',
@@ -21,26 +21,26 @@ void main() {
     );
 
     test('Chạm đúng cột mốc 25% lần đầu', () {
-      final newlyReached = calculateNewMilestonesReached(
-        goal: baseGoal,
-        addedAmount: 2500000,
-      );
+      final newlyReached = evaluateGoal(
+        baseGoal,
+        baseGoal.savedAmount + 2500000,
+      ).newMilestones;
       expect(newlyReached, equals([25]));
     });
 
     test('Không kích hoạt nếu chưa đủ 25%', () {
-      final newlyReached = calculateNewMilestonesReached(
-        goal: baseGoal,
-        addedAmount: 2000000,
-      );
+      final newlyReached = evaluateGoal(
+        baseGoal,
+        baseGoal.savedAmount + 2000000,
+      ).newMilestones;
       expect(newlyReached, isEmpty);
     });
 
     test('Nhảy vọt từ 0% lên 55% thì kích hoạt cả 25% và 50%', () {
-      final newlyReached = calculateNewMilestonesReached(
-        goal: baseGoal,
-        addedAmount: 5500000,
-      );
+      final newlyReached = evaluateGoal(
+        baseGoal,
+        baseGoal.savedAmount + 5500000,
+      ).newMilestones;
       expect(newlyReached, equals([25, 50]));
     });
 
@@ -49,10 +49,10 @@ void main() {
         savedAmount: 2500000,
         milestonesReached: const [25],
       );
-      final newlyReached = calculateNewMilestonesReached(
-        goal: goalWith25,
-        addedAmount: 2500000, // Tổng 5.000.000 = 50%
-      );
+      final newlyReached = evaluateGoal(
+        goalWith25,
+        goalWith25.savedAmount + 2500000, // Tổng 5.000.000 = 50%
+      ).newMilestones;
       expect(newlyReached, equals([50]));
     });
 
@@ -61,10 +61,10 @@ void main() {
         savedAmount: 7500000,
         milestonesReached: const [25, 50, 75],
       );
-      final newlyReached = calculateNewMilestonesReached(
-        goal: goalWith75,
-        addedAmount: 2500000, // Đạt 10.000.000 = 100%
-      );
+      final newlyReached = evaluateGoal(
+        goalWith75,
+        goalWith75.savedAmount + 2500000, // Đạt 10.000.000 = 100%
+      ).newMilestones;
       expect(newlyReached, equals([100]));
     });
 
@@ -74,10 +74,10 @@ void main() {
         milestonesReached: const [25, 50, 75, 100],
         status: 'completed',
       );
-      final newlyReached = calculateNewMilestonesReached(
-        goal: completedGoal,
-        addedAmount: 1000000,
-      );
+      final newlyReached = evaluateGoal(
+        completedGoal,
+        completedGoal.savedAmount + 1000000,
+      ).newMilestones;
       expect(newlyReached, isEmpty);
     });
   });
@@ -91,6 +91,9 @@ void main() {
       fakeFirestore = FakeFirebaseFirestore();
       goalRepo = FirestoreGoalRepository(fakeFirestore);
     });
+
+    Future<SavingGoal?> readGoal() async =>
+        (await goalRepo.watchAllGoals(uid).first).firstOrNull;
 
     test('Ghi nhận mốc 25% và 50% vào milestonesReached', () async {
       final initialGoal = SavingGoal(
@@ -109,40 +112,40 @@ void main() {
       await goalRepo.createGoal(uid, initialGoal);
 
       // Chạm mốc 25%
-      await goalRepo.updateGoalStatus(
+      await goalRepo.updateProgress(
         uid,
         'goal_macbook',
         status: 'active',
-        milestoneReached: 25,
+        newMilestones: const [25],
       );
 
-      var updated = await goalRepo.getGoal(uid, 'goal_macbook');
+      var updated = await readGoal();
       expect(updated, isNotNull);
       expect(updated!.milestonesReached, contains(25));
       expect(updated.status, equals('active'));
 
       // Chạm mốc 50%
-      await goalRepo.updateGoalStatus(
+      await goalRepo.updateProgress(
         uid,
         'goal_macbook',
         status: 'active',
-        milestoneReached: 50,
+        newMilestones: const [50],
       );
 
-      updated = await goalRepo.getGoal(uid, 'goal_macbook');
+      updated = await readGoal();
       expect(updated!.milestonesReached, containsAll([25, 50]));
 
       // Hoàn thành 100%
       final completedTime = DateTime(2026, 10, 11, 20, 0);
-      await goalRepo.updateGoalStatus(
+      await goalRepo.updateProgress(
         uid,
         'goal_macbook',
         status: 'completed',
-        milestoneReached: 100,
+        newMilestones: const [100],
         completedAt: completedTime,
       );
 
-      updated = await goalRepo.getGoal(uid, 'goal_macbook');
+      updated = await readGoal();
       expect(updated!.status, equals('completed'));
       expect(updated.milestonesReached, containsAll([25, 50, 100]));
       expect(updated.completedAt, isNotNull);

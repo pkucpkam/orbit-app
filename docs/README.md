@@ -11,4 +11,7 @@ Thư mục chứa toàn bộ đặc tả kỹ thuật, tài liệu kiến trúc,
 - [decisions/](file:///f:/Project/orbit-app/docs/decisions): Thư mục lưu trữ các Architecture Decision Records (ADR).
   - [0001-firestore-writebatch.md](file:///f:/Project/orbit-app/docs/decisions/0001-firestore-writebatch.md): Quyết định sử dụng `WriteBatch` kết hợp `FieldValue.increment` thay vì `runTransaction`.
   - [0002-saving-not-expense.md](file:///f:/Project/orbit-app/docs/decisions/0002-saving-not-expense.md): Quyết định tách riêng loại giao dịch `saving` (gửi tiết kiệm) khỏi Chi tiêu thông thường.
+  - [0003-saving-withdrawal-flag.md](file:///f:/Project/orbit-app/docs/decisions/0003-saving-withdrawal-flag.md): Rút tiết kiệm bằng cờ `isWithdrawal`.
+  - [0004-recurring-idempotency.md](file:///f:/Project/orbit-app/docs/decisions/0004-recurring-idempotency.md): Giao dịch định kỳ không sinh trùng.
+  - [0005-offline-first-commit.md](file:///f:/Project/orbit-app/docs/decisions/0005-offline-first-commit.md): Không chờ máy chủ xác nhận khi ghi.
   - [_template.md](file:///f:/Project/orbit-app/docs/decisions/_template.md): Mẫu tài liệu ADR chuẩn để tạo quyết định kiến trúc mới.

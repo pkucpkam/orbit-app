@@ -1,0 +1,58 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+# Push mới thì hủy lượt cũ của cùng nhánh.
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  flutter:
+    name: Analyze & test
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: 3.41.7
+          channel: stable
+          cache: true
+      - run: flutter pub get --enforce-lockfile
+      - run: dart format --output=none --set-exit-if-changed lib test
+      # File cấu hình Firebase thật không nằm trong repo; bản mẫu đủ để biên dịch.
+      - name: Dùng cấu hình Firebase mẫu
+        run: |
+          for environment in dev prod; do
+            file="lib/firebase/firebase_options_$environment.dart"
+            cp "$file.example" "$file"
+          done
+      - run: flutter analyze
+      - run: flutter test
+
+  firestore-rules:
+    name: Firestore rules
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+      # Project "demo-" chỉ chạy trên emulator, không chạm Firebase thật.
+      - run: >-
+          npx --yes firebase-tools@15.24.0 emulators:exec
+          --project demo-orbit --only firestore
+          "node tool/firestore_rules_test.mjs"
