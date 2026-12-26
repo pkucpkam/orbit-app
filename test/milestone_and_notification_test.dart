@@ -152,7 +152,7 @@ void main() {
     });
   });
 
-  group('AppStrings - Động lực Cột mốc & Cảnh báo Ngân sách', () {
+  group('AppStrings - Động lực Cột mốc', () {
     test('Tiêu đề chúc mừng cho từng mốc', () {
       expect(AppStrings.milestoneTitle(25), equals('Khởi đầu tuyệt vời!'));
       expect(AppStrings.milestoneTitle(50), equals('Hơn nửa chặng đường!'));
@@ -181,20 +181,6 @@ void main() {
       );
       expect(msg, contains('hoàn thành trọn vẹn'));
       expect(msg, contains('Xe máy mới'));
-    });
-
-    test('Cảnh báo ngân sách ngôn ngữ trung tính', () {
-      final alert80 = AppStrings.budgetUsageNotice(
-        percent: 80,
-        category: 'Ăn uống',
-      );
-      expect(alert80, equals('Đã dùng 80% ngân sách Ăn uống'));
-
-      final alert100 = AppStrings.budgetUsageNotice(
-        percent: 100,
-        category: 'Mua sắm',
-      );
-      expect(alert100, equals('Đã dùng 100% ngân sách Mua sắm'));
     });
   });
 }

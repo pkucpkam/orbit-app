@@ -19,10 +19,9 @@ class MotivationLine extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final message = switch (monthMood(ref.watch(monthOverviewProvider))) {
       MonthMood.justStarted => AppStrings.moodJustStarted,
-      MonthMood.noPlan => AppStrings.moodNoPlan,
       MonthMood.comfortable => AppStrings.moodComfortable,
-      MonthMood.nearLimit => AppStrings.moodNearLimit,
-      MonthMood.overLimit => AppStrings.moodOverLimit,
+      MonthMood.nearIncome => AppStrings.moodNearIncome,
+      MonthMood.overIncome => AppStrings.moodOverIncome,
     };
     return Text(
       message,
@@ -43,20 +42,17 @@ class MonthRecapCard extends ConsumerWidget {
       ref.watch(selectedMonthTransactionsProvider),
       ref.watch(allGoalsStreamProvider).value ?? const <SavingGoal>[],
     );
-    final difference = overview.balanceDifference;
+    final balance = overview.balance;
     final lines = <String>[
-      if (overview.hasPlan)
-        difference >= 0
-            ? AppStrings.recapAbovePlan(formatMoneyVnd(difference))
-            : AppStrings.recapBelowPlan(formatMoneyVnd(-difference)),
+      balance >= 0
+          ? AppStrings.recapSurplus(formatMoneyVnd(balance))
+          : AppStrings.recapDeficit(formatMoneyVnd(-balance)),
       for (final gain in gains)
         AppStrings.recapGoalGain(gain.goalName, gain.percent),
-      if (!overview.hasPlan)
-        AppStrings.recapSuggestPlan
-      else if (overview.remainingToSpend < 0)
-        AppStrings.recapSuggestAdjust
-      else
-        AppStrings.recapSuggestKeep,
+      if (balance > 0)
+        AppStrings.recapSuggestSave
+      else if (balance < 0)
+        AppStrings.recapSuggestReport,
     ];
     return SurfaceCard(
       child: Column(

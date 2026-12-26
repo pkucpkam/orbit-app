@@ -21,8 +21,8 @@ enum ReminderKind {
   final int maxCount;
 }
 
-/// Dịch vụ thông báo cục bộ: nhắc ghi chép (NOT-1), nhắc hạn khoản cố
-/// định (TXN-6) và cảnh báo ngân sách (BUD-4). Lỗi được ghi log chứ không ném ra vì thông báo chỉ là phần phụ.
+/// Dịch vụ thông báo cục bộ: nhắc ghi chép (NOT-1) và nhắc hạn khoản cố
+/// định (TXN-6). Lỗi được ghi log chứ không ném ra vì thông báo chỉ là phần phụ.
 abstract interface class NotificationService {
   Future<void> initialize();
 
@@ -34,11 +34,6 @@ abstract interface class NotificationService {
     ReminderKind kind,
     List<LocalReminder> reminders,
   );
-
-  Future<void> showBudgetAlert({
-    required String categoryName,
-    required int percent,
-  });
 }
 
 class LocalNotificationService implements NotificationService {
@@ -64,17 +59,6 @@ class LocalNotificationService implements NotificationService {
       'orbit_fixed_expense_channel',
       AppStrings.fixedChannelName,
       channelDescription: AppStrings.fixedChannelDescription,
-      importance: Importance.high,
-      priority: Priority.high,
-    ),
-    iOS: DarwinNotificationDetails(),
-  );
-
-  static const NotificationDetails _budgetDetails = NotificationDetails(
-    android: AndroidNotificationDetails(
-      'orbit_budget_channel',
-      AppStrings.budgetChannelName,
-      channelDescription: AppStrings.budgetChannelDescription,
       importance: Importance.high,
       priority: Priority.high,
     ),
@@ -166,23 +150,6 @@ class LocalNotificationService implements NotificationService {
       );
     }
   }
-
-  @override
-  Future<void> showBudgetAlert({
-    required String categoryName,
-    required int percent,
-  }) => _guard(() async {
-    await initialize();
-    await _plugin.show(
-      id: Object.hash(categoryName, percent) & 0x7fffffff,
-      title: AppStrings.budgetAlertTitle,
-      body: AppStrings.budgetUsageNotice(
-        percent: percent,
-        category: categoryName,
-      ),
-      notificationDetails: _budgetDetails,
-    );
-  });
 
   static tz.TZDateTime _toLocalZone(DateTime time) => tz.TZDateTime(
     tz.local,

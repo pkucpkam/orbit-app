@@ -98,9 +98,9 @@ const List<_TabItem> _tabs = <_TabItem>[
     label: AppStrings.tabTransactions,
   ),
   (
-    icon: Icons.pie_chart_outline_rounded,
-    selectedIcon: Icons.pie_chart_rounded,
-    label: AppStrings.tabBudgets,
+    icon: Icons.fact_check_outlined,
+    selectedIcon: Icons.fact_check_rounded,
+    label: AppStrings.tabFixedExpenses,
   ),
   (
     icon: Icons.savings_outlined,

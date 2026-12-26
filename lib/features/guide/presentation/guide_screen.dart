@@ -598,70 +598,16 @@ class _GuideScreenState extends State<GuideScreen> {
   }
 
   Widget _buildStep3Visual() {
-    return Center(
+    return const Center(
       child: Column(
         mainAxisAlignment: MainAxisAlignment.center,
+        spacing: AppTokens.space12,
         children: <Widget>[
-          _buildMiniBudgetBar(
-            name: AppStrings.guidePreviewFood,
-            percent: 0.65,
-            color: AppTokens.orbitOrange,
-          ),
-          const SizedBox(height: AppTokens.space12),
-          _buildMiniBudgetBar(
-            name: AppStrings.guidePreviewTransport,
-            percent: 0.35,
-            color: AppTokens.linkBlue,
-          ),
-          const SizedBox(height: AppTokens.space12),
-          _buildMiniBudgetBar(
-            name: AppStrings.guidePreviewShopping,
-            percent: 0.82,
-            color: AppTokens.semanticBudgetWarning,
-            isWarning: true,
-          ),
+          _MiniCheckRow(AppStrings.guidePreviewRent, isPaid: true),
+          _MiniCheckRow(AppStrings.guidePreviewInternet, isPaid: true),
+          _MiniCheckRow(AppStrings.guidePreviewPower, isPaid: false),
         ],
       ),
-    );
-  }
-
-  Widget _buildMiniBudgetBar({
-    required String name,
-    required double percent,
-    required Color color,
-    bool isWarning = false,
-  }) {
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: <Widget>[
-        Row(
-          mainAxisAlignment: MainAxisAlignment.spaceBetween,
-          children: <Widget>[
-            Text(
-              name,
-              style: const TextStyle(fontSize: 12.0, color: AppTokens.charcoal),
-            ),
-            Text(
-              '${(percent * 100).toInt()}%',
-              style: TextStyle(
-                fontSize: 12.0,
-                fontWeight: AppTokens.weightMedium,
-                color: isWarning ? AppTokens.semanticBudgetWarning : color,
-              ),
-            ),
-          ],
-        ),
-        const SizedBox(height: 4.0),
-        ClipRRect(
-          borderRadius: BorderRadius.circular(AppTokens.radiusButton),
-          child: LinearProgressIndicator(
-            value: percent,
-            minHeight: 8.0,
-            backgroundColor: AppTokens.canvasCream,
-            valueColor: AlwaysStoppedAnimation<Color>(color),
-          ),
-        ),
-      ],
     );
   }
 
@@ -820,7 +766,7 @@ class _GuideScreenState extends State<GuideScreen> {
         const SizedBox(height: AppTokens.space12),
 
         _buildHandbookCard(
-          icon: Icons.pie_chart_outline_rounded,
+          icon: Icons.fact_check_outlined,
           iconColor: AppTokens.linkBlue,
           title: AppStrings.handbook3Title,
           content: AppStrings.handbook3Body,
@@ -1062,4 +1008,34 @@ class _GuideScreenState extends State<GuideScreen> {
       ),
     );
   }
+}
+
+/// Một dòng khoản cố định thu nhỏ trong hình minh họa bước 3.
+class _MiniCheckRow extends StatelessWidget {
+  const _MiniCheckRow(this.name, {required this.isPaid});
+
+  final String name;
+  final bool isPaid;
+
+  @override
+  Widget build(BuildContext context) => Row(
+    spacing: AppTokens.space8,
+    children: <Widget>[
+      Icon(
+        isPaid
+            ? Icons.check_box_rounded
+            : Icons.check_box_outline_blank_rounded,
+        size: 20.0,
+        color: isPaid ? AppTokens.semanticIncome : AppTokens.slateGray,
+      ),
+      Text(
+        name,
+        style: TextStyle(
+          fontSize: 13.0,
+          color: isPaid ? AppTokens.slateGray : AppTokens.inkBlack,
+          decoration: isPaid ? TextDecoration.lineThrough : null,
+        ),
+      ),
+    ],
+  );
 }

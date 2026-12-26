@@ -103,25 +103,9 @@ class _ReportContent extends StatelessWidget {
             icon: Icons.insights_rounded,
           )
         else ...<Widget>[
-          const SectionHeader(title: AppStrings.plannedVersusActual),
-          SurfaceCard(
-            child: Column(
-              spacing: AppTokens.space12,
-              children: <Widget>[
-                ComparisonBars(
-                  label: AppStrings.income,
-                  planned: report.plannedIncome,
-                  actual: report.totalIncome,
-                  color: AppTokens.semanticIncome,
-                ),
-                ComparisonBars(
-                  label: AppStrings.expense,
-                  planned: report.plannedExpense,
-                  actual: report.totalExpense,
-                  color: AppTokens.signalOrange,
-                ),
-              ],
-            ),
+          CashFlowCard(
+            income: report.totalIncome,
+            expense: report.totalExpense,
           ),
           if (report.categoryTotals.isNotEmpty) ...<Widget>[
             const SectionHeader(title: AppStrings.reportCategories),

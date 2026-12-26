@@ -9,14 +9,13 @@
 ### 1. Thu chi & ví
 - Ghi nhanh từ nút `+` ở mọi tab: Chi, Thu, Chuyển ví, Gửi và Rút tiết kiệm. Bàn phím số có phím 000, nhớ ví và danh mục dùng gần nhất.
 - Vuốt trái để xóa (Hoàn tác trong 5 giây), vuốt phải để sửa. Tìm không dấu, lọc kết hợp theo ví, danh mục và loại.
-- Khoản chi cố định hằng tháng: liệt kê một lần, chi xong tick để trừ ví, bỏ tick để hoàn lại.
+- Trả góp: xem đã trả bao nhiêu phần trăm, hạn kỳ tới và ngày dự kiến trả xong, gắn thẳng với khoản chi.
 - Giao dịch định kỳ (lương, tiền nhà, gói thuê bao) tự ghi khi đến hạn và mở app.
 - Số dư ví, tổng tháng và mục tiêu cập nhật trong một `WriteBatch`, ghi được cả khi offline.
 
-### 2. Ngân sách
-- Dự tính thu và chi theo danh mục từng tháng, sao chép từ tháng trước, so sánh với thực tế.
-- "Còn có thể chi" và mức chi mỗi ngày, tính theo ngày bắt đầu tháng tùy chọn (1–28).
-- Báo khi một danh mục chạm 80% và 100%, mỗi mức một lần mỗi tháng.
+### 2. Khoản cố định
+- Tab Cố định: liệt kê tiền nhà, điện, mạng một lần, trả khoản nào tick khoản đó để trừ ví, bỏ tick để hoàn lại. Sang tháng mới tự về chưa trả.
+- "Còn có thể chi" = tiền trong ví trừ khoản cố định chưa trả, kèm mức chi mỗi ngày theo ngày bắt đầu tháng tùy chọn (1–28).
 
 ### 3. Tiết kiệm & động lực
 - Mục tiêu có hạn, số cần gom mỗi tháng, trạng thái Đúng tiến độ / Chậm / Quá hạn, bốn cột mốc 25–50–75–100%.
@@ -24,7 +23,7 @@
 - Nhắc ghi chép hằng ngày (mặc định 21:00, đổi giờ hoặc tắt trong Cài đặt).
 
 ### 4. Báo cáo
-- Theo tháng, quý, năm: cơ cấu chi, đường thu chi 6 hoặc 12 tháng, dự tính và thực tế, 5 khoản chi lớn nhất.
+- Theo tháng, quý, năm: cơ cấu chi, đường thu chi 6 hoặc 12 tháng, tổng thu chi dư, 5 khoản chi lớn nhất.
 
 ### 5. Dữ liệu & bảo mật
 - Khóa bằng vân tay, khuôn mặt hoặc mã khóa màn hình.
@@ -58,20 +57,19 @@ lib/
 │   ├── strings/                    # Toàn bộ hằng số chuỗi UI tiếng Việt (AppStrings)
 │   ├── theme/                      # AppTokens (màu sắc, typography, border radius)
 │   ├── utils/                      # money_format, month_key (hàm thuần)
-│   └── widgets/                    # Core widgets (PillButton, BudgetBar, OrbitRing...)
+│   └── widgets/                    # Core widgets (PillButton, OrbitRing...)
 ├── data/                           # Lớp dữ liệu trung tâm & Firestore Repositories
 │   ├── firestore_paths.dart        # Quy ước đường dẫn Firestore
 │   ├── models/                     # Data models (Freezed)
 │   ├── providers/                  # Real-time state providers
-│   └── repositories/               # Auth, User, Wallet, Category, Tx, Budget, Goal
+│   └── repositories/               # Auth, User, Wallet, Category, Tx, Recurring, Goal
 └── features/                       # Các tính năng theo mô hình Feature-First
     ├── auth/                       # Chào mừng, đăng nhập, thiết lập, khóa app
     ├── home/                       # Khung 4 tab, Tổng quan, streak
     ├── transactions/               # Tab Giao dịch & TransactionSheet
-    ├── budgets/                    # Tab Ngân sách & BudgetSheet
     ├── savings/                    # Tab Tiết kiệm, chi tiết mục tiêu, cột mốc
     ├── reports/                    # Báo cáo
-    ├── recurring/                  # Giao dịch định kỳ
+    ├── recurring/                  # Tab Cố định, trả góp, giao dịch định kỳ
     ├── guide/                      # Hướng dẫn sử dụng
     └── settings/                   # Cài đặt, ví, danh mục, xuất dữ liệu
 ```

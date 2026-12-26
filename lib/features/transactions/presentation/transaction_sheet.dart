@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:quy_dao/core/services/app_preferences.dart';
@@ -19,10 +21,14 @@ import 'package:quy_dao/data/models/wallet.dart';
 import 'package:quy_dao/data/providers/app_state_providers.dart';
 import 'package:quy_dao/data/repositories/app_providers.dart';
 import 'package:quy_dao/data/repositories/goal_repository.dart';
+import 'package:quy_dao/features/recurring/application/installment_providers.dart';
+import 'package:quy_dao/features/recurring/domain/installment.dart';
 import 'package:quy_dao/features/savings/presentation/milestone_celebration_dialog.dart';
 import 'package:quy_dao/features/transactions/application/transaction_actions.dart';
+import 'package:quy_dao/features/transactions/presentation/amount_input.dart';
 import 'package:quy_dao/features/transactions/presentation/amount_keypad.dart';
 import 'package:quy_dao/features/transactions/presentation/category_grid.dart';
+import 'package:quy_dao/features/transactions/presentation/delete_transaction.dart';
 
 /// Thêm hoặc sửa giao dịch (TXN-1, TXN-2, TXN-3, SAV-2).
 class TransactionSheet extends ConsumerStatefulWidget {
@@ -32,6 +38,7 @@ class TransactionSheet extends ConsumerStatefulWidget {
     this.initialType = TransactionType.expense,
     this.initialGoalId,
     this.isWithdrawal = false,
+    this.initialInstallmentId,
   });
 
   /// Giao dịch cần sửa; `null` là thêm mới.
@@ -39,6 +46,9 @@ class TransactionSheet extends ConsumerStatefulWidget {
   final String initialType;
   final String? initialGoalId;
   final bool isWithdrawal;
+
+  /// Khoản trả góp mà giao dịch chi này trả cho.
+  final String? initialInstallmentId;
 
   @override
   ConsumerState<TransactionSheet> createState() => _TransactionSheetState();
@@ -49,13 +59,17 @@ class _TransactionSheetState extends ConsumerState<TransactionSheet> {
 
   late final Transaction? _original = widget.original;
   late String _type = _original?.type ?? widget.initialType;
-  late int _amount = _original?.amount ?? 0;
   late bool _isWithdrawal = _original?.isWithdrawal ?? widget.isWithdrawal;
   late DateTime _date = _original?.date ?? DateTime.now();
   late String? _categoryId = _original?.categoryId;
   late String? _walletId = _original?.walletId;
   late String? _toWalletId = _original?.toWalletId;
   late String? _goalId = _original?.goalId ?? widget.initialGoalId;
+  late String? _recurringId = _original?.recurringId;
+  late final TextEditingController _amountController = TextEditingController(
+    text: _original == null ? '' : formatGrouped(_original.amount),
+  );
+  final FocusNode _amountFocusNode = FocusNode();
   late final TextEditingController _noteController = TextEditingController(
     text: _original?.note,
   );
@@ -64,12 +78,27 @@ class _TransactionSheetState extends ConsumerState<TransactionSheet> {
   String? _errorMessage;
   String? _savedMessage;
 
+  int get _amount => parseMoney(_amountController.text);
   bool get _isEditing => _original != null;
   bool get _hasCategory =>
       _type == TransactionType.expense || _type == TransactionType.income;
 
   @override
+  void initState() {
+    super.initState();
+    final installmentId = widget.initialInstallmentId;
+    if (installmentId == null) return;
+    final installment = ref
+        .read(installmentsProvider)
+        .where((item) => item.plan.id == installmentId)
+        .firstOrNull;
+    if (installment != null) _applyInstallment(installment);
+  }
+
+  @override
   void dispose() {
+    _amountController.dispose();
+    _amountFocusNode.dispose();
     _noteController.dispose();
     super.dispose();
   }
@@ -131,6 +160,33 @@ class _TransactionSheetState extends ConsumerState<TransactionSheet> {
       _goals.where((goal) => goal.id == _goalId).firstOrNull ??
       _goals.firstOrNull;
 
+  /// Khoản đang trả, kèm khoản đã chọn dù vừa trả xong.
+  List<InstallmentProgress> get _installments => ref
+      .watch(installmentsProvider)
+      .where((item) => !item.isPaidOff || item.plan.id == _recurringId)
+      .toList();
+
+  /// Điền sẵn theo khoản trả góp; số tiền và ghi chú đã nhập thì giữ nguyên.
+  void _applyInstallment(InstallmentProgress installment) {
+    final plan = installment.plan;
+    _recurringId = plan.id;
+    _categoryId = plan.categoryId;
+    _walletId = plan.walletId;
+    if (_amount == 0) {
+      _amountController.text = formatGrouped(
+        math.min(plan.amount, installment.remaining),
+      );
+    }
+    if (_noteController.text.isEmpty) _noteController.text = plan.note;
+  }
+
+  /// Sửa giao dịch định kỳ thường thì giữ liên kết cũ. Đổi khoản chi sang loại
+  /// khác thì bỏ liên kết, vì chỉ khoản chi mới tính vào tiến độ trả góp.
+  String? get _effectiveRecurringId =>
+      _type == TransactionType.expense || _type == _original?.type
+      ? _recurringId
+      : null;
+
   // -------------------------------------------------------------------------
   // Lưu
   // -------------------------------------------------------------------------
@@ -165,7 +221,7 @@ class _TransactionSheetState extends ConsumerState<TransactionSheet> {
       note: _noteController.text.trim(),
       date: _date,
       monthKey: monthKeyFor(_date, ref.read(monthStartDayProvider)),
-      recurringId: _original?.recurringId,
+      recurringId: _effectiveRecurringId,
       createdAt: _original?.createdAt,
     );
   }
@@ -174,6 +230,8 @@ class _TransactionSheetState extends ConsumerState<TransactionSheet> {
     final error = _validate();
     if (error != null) {
       setState(() => _errorMessage = error);
+      // Rời ô ghi chú để bàn phím số hiện lại, người dùng nhập được ngay.
+      if (_amount <= 0) _amountFocusNode.requestFocus();
       return;
     }
     final navigator = Navigator.of(context);
@@ -211,15 +269,52 @@ class _TransactionSheetState extends ConsumerState<TransactionSheet> {
     }
   }
 
+  Future<void> _delete(Transaction original) async {
+    final navigator = Navigator.of(context);
+    final messenger = ScaffoldMessenger.of(context);
+    setState(() {
+      _isSaving = true;
+      _errorMessage = null;
+    });
+    try {
+      await deleteTransactionWithUndo(
+        messenger,
+        ref.read(transactionActionsProvider),
+        original,
+      );
+      if (mounted) navigator.pop();
+    } on InsufficientGoalBalanceException catch (error) {
+      _showError(AppStrings.goalBalanceTooLow(error.goal.name));
+    } catch (_) {
+      _showError(AppStrings.errorGeneral);
+    } finally {
+      if (mounted) setState(() => _isSaving = false);
+    }
+  }
+
   void _showError(String message) {
     if (mounted) setState(() => _errorMessage = message);
   }
 
   void _prepareNext(Transaction saved) => setState(() {
     _savedMessage = AppStrings.savedAmountNotice(formatMoneyVnd(saved.amount));
-    _amount = 0;
+    _amountController.clear();
     _noteController.clear();
+    _recurringId = null;
+    _amountFocusNode.requestFocus();
   });
+
+  void _setAmountFromKeypad(int amount) {
+    final text = amount == 0 ? '' : formatGrouped(amount);
+    _amountController.value = TextEditingValue(
+      text: text,
+      selection: TextSelection.collapsed(offset: text.length),
+    );
+    _clearError();
+  }
+
+  /// Cũng vẽ lại sheet theo số tiền mới.
+  void _clearError() => setState(() => _errorMessage = null);
 
   /// Bộ chọn ngày trả về 0 giờ; ghép giờ hiện tại để giao dịch trong ngày vẫn
   /// xếp đúng thứ tự nhập.
@@ -265,6 +360,39 @@ class _TransactionSheetState extends ConsumerState<TransactionSheet> {
     });
   }
 
+  Future<void> _pickInstallment(List<InstallmentProgress> installments) async {
+    final categories = ref.read(categoryMapProvider);
+    final option = await showOptionSheet<String>(
+      context,
+      title: AppStrings.payInstallment,
+      selected: _recurringId ?? '',
+      options: <SheetOption<String>>[
+        const SheetOption<String>(value: '', label: AppStrings.notInstallment),
+        for (final item in installments)
+          SheetOption<String>(
+            value: item.plan.id,
+            label: recurringName(item.plan, categories),
+            detail: AppStrings.installmentOption(
+              item.percent,
+              formatMoneyVnd(item.remaining),
+            ),
+          ),
+      ],
+    );
+    if (option == null) return;
+    final selected = installments
+        .where((item) => item.plan.id == option.value)
+        .firstOrNull;
+    setState(() {
+      _errorMessage = null;
+      if (selected == null) {
+        _recurringId = null;
+      } else {
+        _applyInstallment(selected);
+      }
+    });
+  }
+
   Future<void> _pickGoal() async {
     final option = await showOptionSheet<String>(
       context,
@@ -298,13 +426,7 @@ class _TransactionSheetState extends ConsumerState<TransactionSheet> {
         children: <Widget>[
           InlineError(_errorMessage),
           if (!isKeyboardOpen) ...<Widget>[
-            AmountKeypad(
-              amount: _amount,
-              onChanged: (amount) => setState(() {
-                _amount = amount;
-                _errorMessage = null;
-              }),
-            ),
+            AmountKeypad(amount: _amount, onChanged: _setAmountFromKeypad),
             const SizedBox(height: AppTokens.space12),
           ],
           _buildActions(),
@@ -324,9 +446,15 @@ class _TransactionSheetState extends ConsumerState<TransactionSheet> {
             _errorMessage = null;
           }),
         ),
-        _AmountDisplay(amount: _amount, savedMessage: _savedMessage),
+        AmountInput(
+          controller: _amountController,
+          focusNode: _amountFocusNode,
+          onChanged: _clearError,
+          savedMessage: _savedMessage,
+        ),
         if (_hasCategory)
           CategoryGrid(
+            type: _type,
             categories: _categories,
             selectedId: _effectiveCategoryId,
             onSelected: (id) => setState(() => _categoryId = id),
@@ -334,14 +462,39 @@ class _TransactionSheetState extends ConsumerState<TransactionSheet> {
         if (_type == TransactionType.saving) ..._buildSavingFields(),
         const SizedBox(height: AppTokens.space16),
         _buildWalletAndDate(),
+        if (_type == TransactionType.expense) ..._buildInstallmentField(),
         const SizedBox(height: AppTokens.space8),
         TextField(
           controller: _noteController,
           textCapitalization: TextCapitalization.sentences,
-          decoration: const InputDecoration(hintText: AppStrings.note),
+          decoration: const InputDecoration(hintText: AppStrings.noteOptional),
         ),
       ],
     );
+  }
+
+  /// Ẩn khi chưa có khoản trả góp nào, hoặc khi giao dịch thuộc một khoản định
+  /// kỳ khác, để màn nhập nhanh không dài thêm.
+  List<Widget> _buildInstallmentField() {
+    final installments = _installments;
+    final selected = installments
+        .where((item) => item.plan.id == _recurringId)
+        .firstOrNull;
+    if (installments.isEmpty || (_recurringId != null && selected == null)) {
+      return const <Widget>[];
+    }
+    return <Widget>[
+      const SizedBox(height: AppTokens.space8),
+      PickerField(
+        text: selected == null
+            ? AppStrings.payInstallment
+            : AppStrings.payingInstallment(
+                recurringName(selected.plan, ref.watch(categoryMapProvider)),
+              ),
+        leading: const Icon(Icons.credit_score_rounded, size: 20.0),
+        onTap: () => _pickInstallment(installments),
+      ),
+    ];
   }
 
   List<Widget> _buildSavingFields() {
@@ -419,17 +572,25 @@ class _TransactionSheetState extends ConsumerState<TransactionSheet> {
       isLoading: _isSaving,
       onPressed: _submit,
     );
-    if (_isEditing) return saveButton;
+    final original = _original;
     return Row(
       spacing: AppTokens.space8,
       children: <Widget>[
         Expanded(
-          child: PillButton(
-            label: AppStrings.saveAndContinue,
-            variant: PillButtonVariant.secondary,
-            fullWidth: true,
-            onPressed: _isSaving ? null : () => _submit(addAnother: true),
-          ),
+          child: original == null
+              ? PillButton(
+                  label: AppStrings.saveAndContinue,
+                  variant: PillButtonVariant.secondary,
+                  fullWidth: true,
+                  onPressed: _isSaving ? null : () => _submit(addAnother: true),
+                )
+              : PillButton(
+                  label: AppStrings.delete,
+                  icon: Icons.delete_outline_rounded,
+                  variant: PillButtonVariant.secondary,
+                  fullWidth: true,
+                  onPressed: _isSaving ? null : () => _delete(original),
+                ),
         ),
         Expanded(child: saveButton),
       ],
@@ -443,35 +604,3 @@ IconData walletIcon(String? type) => switch (type) {
   WalletType.ewallet => Icons.smartphone_rounded,
   _ => Icons.payments_outlined,
 };
-
-class _AmountDisplay extends StatelessWidget {
-  const _AmountDisplay({required this.amount, required this.savedMessage});
-
-  final int amount;
-  final String? savedMessage;
-
-  @override
-  Widget build(BuildContext context) {
-    return Padding(
-      padding: const EdgeInsets.symmetric(vertical: AppTokens.space12),
-      child: Column(
-        children: <Widget>[
-          FittedBox(
-            fit: BoxFit.scaleDown,
-            child: Text(
-              formatMoneyVnd(amount),
-              style: TextStyle(
-                fontSize: 38.0,
-                fontWeight: AppTokens.weightMedium,
-                letterSpacing: -1.0,
-                color: amount == 0 ? AppTokens.slateGray : AppTokens.inkBlack,
-              ),
-            ),
-          ),
-          if (amount == 0 && savedMessage != null)
-            Text(savedMessage!, style: AppTextStyles.caption),
-        ],
-      ),
-    );
-  }
-}

@@ -21,6 +21,7 @@ import 'package:quy_dao/data/repositories/transaction_repository.dart';
 import 'package:quy_dao/features/transactions/application/transaction_actions.dart';
 import 'package:quy_dao/features/transactions/application/transaction_filter_provider.dart';
 import 'package:quy_dao/features/transactions/domain/transaction_filter.dart';
+import 'package:quy_dao/features/transactions/presentation/delete_transaction.dart';
 import 'package:quy_dao/features/transactions/presentation/transaction_sheet.dart';
 import 'package:quy_dao/features/transactions/presentation/transaction_tile.dart';
 
@@ -305,12 +306,7 @@ class SwipeableTransaction extends ConsumerWidget {
     final messenger = ScaffoldMessenger.of(context);
     final actions = ref.read(transactionActionsProvider);
     try {
-      await actions.delete(transaction);
-      showUndoNotice(
-        messenger,
-        AppStrings.transactionDeleted,
-        onUndo: () => actions.restore(transaction),
-      );
+      await deleteTransactionWithUndo(messenger, actions, transaction);
     } on InsufficientGoalBalanceException catch (error) {
       showNoticeOn(messenger, AppStrings.goalBalanceTooLow(error.goal.name));
     } catch (_) {

@@ -8,13 +8,12 @@ import 'package:quy_dao/core/widgets/async_content.dart';
 import 'package:quy_dao/core/widgets/category_avatar.dart';
 import 'package:quy_dao/core/widgets/feedback.dart';
 import 'package:quy_dao/core/widgets/form_fields.dart';
-import 'package:quy_dao/core/widgets/save_form.dart';
 import 'package:quy_dao/core/widgets/surface_card.dart';
 import 'package:quy_dao/data/models/category.dart';
 import 'package:quy_dao/data/models/domain_values.dart';
-import 'package:quy_dao/data/providers/app_state_providers.dart';
 import 'package:quy_dao/data/repositories/app_providers.dart';
 import 'package:quy_dao/data/repositories/category_repository.dart';
+import 'package:quy_dao/features/settings/presentation/category_sheet.dart';
 
 /// Quản lý danh mục: thêm, sửa, ẩn và kéo thả để sắp xếp (CAT-1).
 class CategoriesScreen extends ConsumerStatefulWidget {
@@ -167,92 +166,6 @@ class _CategoryRow extends StatelessWidget {
           ],
         ),
       ),
-    );
-  }
-}
-
-class CategorySheet extends ConsumerStatefulWidget {
-  const CategorySheet({super.key, required this.type, this.category});
-
-  final String type;
-  final Category? category;
-
-  @override
-  ConsumerState<CategorySheet> createState() => _CategorySheetState();
-}
-
-class _CategorySheetState extends ConsumerState<CategorySheet>
-    with SaveFormState {
-  late final Category? _category = widget.category;
-  late final TextEditingController _nameController = TextEditingController(
-    text: _category?.name,
-  );
-  late String _icon = _category?.icon ?? AppStrings.categoryEmojis.first;
-  late String _colorToken =
-      _category?.colorToken ?? AppTokens.categoryColors.keys.first;
-
-  @override
-  void dispose() {
-    _nameController.dispose();
-    super.dispose();
-  }
-
-  void _save({bool? isArchived}) {
-    final name = _nameController.text.trim();
-    if (name.isEmpty) {
-      showFormError(AppStrings.enterCategoryName);
-      return;
-    }
-    submitForm(
-      (uid) => ref
-          .read(categoryRepositoryProvider)
-          .saveCategory(
-            uid,
-            Category(
-              id: _category?.id ?? '',
-              name: name,
-              type: widget.type,
-              icon: _icon,
-              colorToken: _colorToken,
-              order: _category?.order ?? ref.read(categoryMapProvider).length,
-              archived: isArchived ?? _category?.archived ?? false,
-            ),
-          ),
-    );
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    final category = _category;
-    return AppSheet(
-      title: category == null
-          ? AppStrings.addCategory
-          : AppStrings.editCategory,
-      footer: buildSaveFooter(
-        onSave: _save,
-        secondaryActions: <String, VoidCallback>{
-          if (category != null)
-            category.archived ? AppStrings.restore : AppStrings.hide: () =>
-                _save(isArchived: !category.archived),
-        },
-      ),
-      children: <Widget>[
-        EmojiPicker(
-          values: AppStrings.categoryEmojis,
-          selected: _icon,
-          onChanged: (icon) => setState(() => _icon = icon),
-        ),
-        const FieldLabel(AppStrings.categoryName),
-        TextField(
-          controller: _nameController,
-          textCapitalization: TextCapitalization.sentences,
-        ),
-        const FieldLabel(AppStrings.color),
-        ColorTokenPicker(
-          selected: _colorToken,
-          onChanged: (token) => setState(() => _colorToken = token),
-        ),
-      ],
     );
   }
 }

@@ -1,13 +1,16 @@
 import 'package:quy_dao/core/utils/month_key.dart';
 import 'package:quy_dao/data/models/recurring_transaction.dart';
 import 'package:quy_dao/data/models/transaction.dart';
+import 'package:quy_dao/features/recurring/domain/installment.dart';
 
 /// Một dòng trong danh sách khoản chi cố định của tháng.
 ///
-/// [payment] là giao dịch đã trừ tiền, `null` nghĩa là chưa chi.
+/// [payment] là giao dịch đã trừ tiền, `null` nghĩa là chưa chi. [amountDue] là
+/// số dự kiến trả kỳ này, nhỏ hơn mức hằng tháng ở kỳ cuối của khoản trả góp.
 typedef FixedExpenseItem = ({
   RecurringTransaction expense,
   DateTime dueDate,
+  int amountDue,
   Transaction? payment,
 });
 
@@ -27,12 +30,19 @@ DateTime dueDateInCycle(String monthKey, int monthStartDay, int dueDay) {
 ///
 /// Trạng thái đã chi suy ra từ giao dịch thật thay vì lưu cờ riêng, nên xóa
 /// giao dịch ở màn khác thì dấu tick cũng tự mất.
+///
+/// Khoản trả góp dừng ở kỳ cuối theo [installments]; chưa có tiến độ (đang tải)
+/// thì chưa liệt kê.
 List<FixedExpenseItem> fixedExpenseItems({
   required Iterable<RecurringTransaction> recurring,
   required Iterable<Transaction> monthTransactions,
   required String monthKey,
   required int monthStartDay,
+  Iterable<InstallmentProgress> installments = const <InstallmentProgress>[],
 }) {
+  final progressById = <String, InstallmentProgress>{
+    for (final progress in installments) progress.plan.id: progress,
+  };
   final payments = <String, Transaction>{
     for (final tx in monthTransactions) ?tx.recurringId: tx,
   };
@@ -41,7 +51,16 @@ List<FixedExpenseItem> fixedExpenseItems({
     final dueDate = dueDateInCycle(monthKey, monthStartDay, expense.dueDay!);
     final payment = payments[expense.id];
     if (payment == null && dueDate.isBefore(expense.startDate)) continue;
-    items.add((expense: expense, dueDate: dueDate, payment: payment));
+    final amountDue = isInstallment(expense)
+        ? progressById[expense.id]?.amountDueIn(monthKey) ?? 0
+        : expense.amount;
+    if (payment == null && amountDue == 0) continue;
+    items.add((
+      expense: expense,
+      dueDate: dueDate,
+      amountDue: amountDue,
+      payment: payment,
+    ));
   }
   return items..sort((a, b) => a.dueDate.compareTo(b.dueDate));
 }
@@ -49,7 +68,7 @@ List<FixedExpenseItem> fixedExpenseItems({
 /// Tổng tiền các khoản chưa chi.
 int unpaidTotal(Iterable<FixedExpenseItem> items) => items
     .where((item) => item.payment == null)
-    .fold(0, (total, item) => total + item.expense.amount);
+    .fold(0, (total, item) => total + item.amountDue);
 
 /// Giao dịch chi tạo ra khi tick [item].
 ///
@@ -63,12 +82,12 @@ Transaction paymentFor(
   required DateTime now,
   int? amount,
 }) {
-  final (:expense, :dueDate, payment: _) = item;
+  final (:expense, :dueDate, :amountDue, payment: _) = item;
   final isCurrentCycle = monthKeyFor(now, monthStartDay) == monthKey;
   return Transaction(
     id: '${expense.id}_${dayKeyFor(dueDate)}',
     type: expense.type,
-    amount: amount ?? expense.amount,
+    amount: amount ?? amountDue,
     walletId: expense.walletId,
     categoryId: expense.categoryId,
     note: expense.note,

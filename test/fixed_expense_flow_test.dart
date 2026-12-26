@@ -7,6 +7,7 @@ import 'package:quy_dao/core/router/app_router.dart';
 import 'package:quy_dao/core/router/app_routes.dart';
 import 'package:quy_dao/core/services/notification_service.dart';
 import 'package:quy_dao/core/strings/app_strings.dart';
+import 'package:quy_dao/core/utils/money_format.dart';
 import 'package:quy_dao/data/firestore_paths.dart';
 
 import 'helpers/test_app.dart';
@@ -28,7 +29,13 @@ void main() {
       await tester.pumpAndSettle(_settle);
     }
 
+    Future<void> openTab(String label) async {
+      await tester.tap(find.text(label).last);
+      await tester.pumpAndSettle();
+    }
+
     await app.pump(tester);
+    expect(find.text(formatMoneyVnd(10000000)), findsWidgets);
     final overviewList = find.byType(Scrollable).first;
     await tester.scrollUntilVisible(
       find.text(AppStrings.fixedExpenses),
@@ -45,6 +52,13 @@ void main() {
     expect(find.text('Tiền nhà'), findsOneWidget);
     expect(await app.walletBalance(), 10000000);
     expect(app.notifications.reminders[ReminderKind.fixedExpense], isNotEmpty);
+
+    // "Còn có thể chi" để dành sẵn khoản chưa trả.
+    await openTab(AppStrings.tabOverview);
+    await tester.drag(find.byType(Scrollable).first, const Offset(0, 2000));
+    await tester.pumpAndSettle();
+    expect(find.text(formatMoneyVnd(7000000)), findsOneWidget);
+    await openTab(AppStrings.tabFixedExpenses);
 
     await tap(find.byType(Checkbox));
     expect(await app.walletBalance(), 7000000);
@@ -65,8 +79,7 @@ void main() {
     expect(await app.walletBalance(), 7000000);
 
     // Quay về Tổng quan vẫn thấy đúng trạng thái.
-    await tester.tap(find.byType(BackButton));
-    await tester.pumpAndSettle();
+    await openTab(AppStrings.tabOverview);
     expect(find.text(AppStrings.manageFixedExpenses), findsOneWidget);
     expect(find.text(AppStrings.fixedExpenseAllPaid), findsOneWidget);
   });

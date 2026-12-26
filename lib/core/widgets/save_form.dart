@@ -13,7 +13,12 @@ mixin SaveFormState<T extends ConsumerStatefulWidget> on ConsumerState<T> {
 
   void showFormError(String message) => setState(() => _errorMessage = message);
 
-  Future<void> submitForm(Future<void> Function(String uid) save) async {
+  /// Gọi khi người dùng sửa dữ liệu, để lỗi cũ không nằm lại cạnh giá trị mới.
+  /// Luôn vẽ lại form nên phần tính theo giá trị đang nhập cũng được cập nhật.
+  void clearFormError() => setState(() => _errorMessage = null);
+
+  /// Kết quả của [save] (nếu có) được trả về cho nơi đã mở sheet.
+  Future<void> submitForm<R>(Future<R> Function(String uid) save) async {
     final uid = ref.read(currentUidProvider);
     if (uid == null) return;
     final navigator = Navigator.of(context);
@@ -22,8 +27,8 @@ mixin SaveFormState<T extends ConsumerStatefulWidget> on ConsumerState<T> {
       _errorMessage = null;
     });
     try {
-      await save(uid);
-      if (mounted) navigator.pop();
+      final result = await save(uid);
+      if (mounted) navigator.pop(result);
     } catch (_) {
       if (mounted) showFormError(AppStrings.errorGeneral);
     } finally {

@@ -153,9 +153,13 @@ class _RecurringSheetState extends ConsumerState<RecurringSheet>
           }),
         ),
         const FieldLabel(AppStrings.amount),
-        MoneyField(controller: _amountController),
+        MoneyField(
+          controller: _amountController,
+          onChanged: (_) => clearFormError(),
+        ),
         const FieldLabel(AppStrings.category),
         CategoryGrid(
+          type: _type,
           categories: categories,
           selectedId: _categoryId,
           onSelected: (id) => setState(() => _categoryId = id),

@@ -3,79 +3,54 @@ import 'package:quy_dao/core/utils/month_key.dart';
 import 'package:quy_dao/data/models/month_summary.dart';
 import 'package:quy_dao/data/models/saving_goal.dart';
 import 'package:quy_dao/data/models/transaction.dart';
-import 'package:quy_dao/features/budgets/domain/budget_math.dart';
 import 'package:quy_dao/features/home/domain/month_insight.dart';
 import 'package:quy_dao/features/home/domain/month_overview.dart';
 import 'package:quy_dao/features/home/domain/streak_calculator.dart';
 
 MonthOverview _overview({
+  int wallet = 0,
+  int income = 0,
   int spent = 0,
-  int plannedIncome = 0,
-  int plannedExpense = 0,
-  int savingNeeded = 0,
   int remainingDays = 10,
   int unpaidFixed = 0,
 }) => MonthOverview(
-  summary: MonthSummary(monthKey: '2026-10', totalExpense: spent),
-  plannedIncome: plannedIncome,
-  plannedExpense: plannedExpense,
-  monthlySavingNeeded: savingNeeded,
+  summary: MonthSummary(
+    monthKey: '2026-10',
+    totalIncome: income,
+    totalExpense: spent,
+  ),
+  walletBalance: wallet,
   remainingDays: remainingDays,
   unpaidFixedExpense: unpaidFixed,
 );
 
 void main() {
   group('Còn có thể chi', () {
-    test('Dùng dự tính chi khi đã đặt', () {
-      final overview = _overview(plannedExpense: 5000, spent: 2000);
-      expect(overview.remainingToSpend, 3000);
-      expect(overview.dailyAllowance, 300);
-      expect(overview.usedPercent, 40);
+    test('Là tiền trong ví trừ khoản cố định chưa chi', () {
+      final overview = _overview(wallet: 5000, unpaidFixed: 3000);
+      expect(overview.freeToSpend, 2000);
+      expect(overview.dailyAllowance, 200);
     });
 
-    test('Chưa đặt dự tính chi thì lấy dự tính thu trừ phần cần gom', () {
-      final overview = _overview(
-        plannedIncome: 10000,
-        savingNeeded: 2000,
-        spent: 3000,
-      );
-      expect(overview.remainingToSpend, 5000);
-    });
-
-    test('Để dành tiền cho khoản cố định, tick xong số tự do không đổi', () {
-      final unpaid = _overview(plannedExpense: 5000, unpaidFixed: 3000);
-      expect(unpaid.freeToSpend, 2000);
-      expect(unpaid.dailyAllowance, 200);
-      final paid = _overview(plannedExpense: 5000, spent: 3000);
+    test('Tick khoản cố định không làm đổi số tự do', () {
+      final paid = _overview(wallet: 2000, spent: 3000);
       expect(paid.freeToSpend, 2000);
     });
 
-    test('Không đủ trả khoản cố định thì báo phần thiếu, không báo vượt', () {
-      final overview = _overview(
-        plannedExpense: 5000,
-        spent: 3000,
-        unpaidFixed: 2500,
-      );
+    test('Ví không đủ trả khoản cố định thì báo phần thiếu', () {
+      final overview = _overview(wallet: 2000, unpaidFixed: 2500);
       expect(overview.freeToSpend, 0);
       expect(overview.fixedShortfall, 500);
-      expect(monthMood(overview), MonthMood.nearLimit);
     });
 
-    test('Tháng đã qua không để dành nữa', () {
-      final overview = _overview(
-        plannedExpense: 5000,
-        unpaidFixed: 3000,
-        remainingDays: 0,
-      );
-      expect(overview.reservedForFixed, 0);
+    test('Ví âm nhưng không còn khoản cố định thì không báo thiếu', () {
+      final overview = _overview(wallet: -100);
+      expect(overview.freeToSpend, 0);
+      expect(overview.fixedShortfall, 0);
     });
 
-    test('Vượt hạn mức hoặc hết tháng thì mức mỗi ngày bằng 0', () {
-      expect(_overview(plannedExpense: 100, spent: 200).dailyAllowance, 0);
-      expect(
-        _overview(plannedExpense: 100, remainingDays: 0).dailyAllowance,
-        0,
-      );
+    test('Hết tháng thì mức mỗi ngày bằng 0', () {
+      expect(_overview(wallet: 100, remainingDays: 0).dailyAllowance, 0);
     });
   });
 
@@ -83,19 +58,6 @@ void main() {
     expect(remainingDaysInCycle('2026-10', 25, DateTime(2026, 11, 20)), 5);
     expect(remainingDaysInCycle('2026-10', 1, DateTime(2026, 10, 31)), 1);
     expect(remainingDaysInCycle('2026-09', 1, DateTime(2026, 10, 31)), 0);
-  });
-
-  test('Cảnh báo ngân sách chỉ báo mức cao nhất vừa vượt', () {
-    int? level(int before, int after) => crossedBudgetLevel(
-      planned: 100,
-      spentBefore: before,
-      spentAfter: after,
-    );
-    expect(level(50, 79), isNull);
-    expect(level(50, 80), 80);
-    expect(level(50, 120), 100);
-    expect(level(85, 95), isNull);
-    expect(level(100, 150), isNull);
   });
 
   group('Streak', () {
@@ -131,13 +93,13 @@ void main() {
   });
 
   test('Câu động lực theo tình trạng tháng', () {
-    expect(monthMood(_overview()), MonthMood.justStarted);
-    expect(monthMood(_overview(spent: 10)), MonthMood.noPlan);
-    MonthMood mood(int spent) =>
-        monthMood(_overview(plannedExpense: 100, spent: spent));
-    expect(mood(50), MonthMood.comfortable);
-    expect(mood(80), MonthMood.nearLimit);
-    expect(mood(101), MonthMood.overLimit);
+    MonthMood mood(int income, int spent) =>
+        monthMood(_overview(income: income, spent: spent));
+    expect(mood(0, 0), MonthMood.justStarted);
+    expect(mood(0, 50), MonthMood.comfortable);
+    expect(mood(100, 50), MonthMood.comfortable);
+    expect(mood(100, 80), MonthMood.nearIncome);
+    expect(mood(100, 101), MonthMood.overIncome);
   });
 
   test('Tổng kết tháng cộng gửi trừ rút theo mục tiêu', () {

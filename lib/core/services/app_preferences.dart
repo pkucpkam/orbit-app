@@ -34,14 +34,6 @@ class AppPreferences {
   Future<void> setLastCategoryId(String uid, String type, String categoryId) =>
       _write('last_category_${uid}_$type', categoryId);
 
-  /// Đánh dấu [alertKey] đã báo. Trả về `true` nếu đây là lần đầu tiên.
-  Future<bool> markBudgetAlertShown(String alertKey) async {
-    final storageKey = 'budget_alert_$alertKey';
-    if (_read<bool>(storageKey) ?? false) return false;
-    await _write(storageKey, true);
-    return true;
-  }
-
   T? _read<T>(String key) => (_storage?.get(key) ?? _memory[key]) as T?;
 
   Future<void> _write(String key, Object value) async {

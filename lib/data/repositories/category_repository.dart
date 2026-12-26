@@ -13,8 +13,8 @@ abstract interface class CategoryRepository {
   Stream<List<Category>> watchAllCategories(String uid);
 
   /// Tạo mới (id rỗng) hoặc cập nhật danh mục. Danh mục chỉ được ẩn bằng
-  /// `archived`, không xóa cứng, để giao dịch cũ vẫn hiển thị đúng.
-  Future<void> saveCategory(String uid, Category category);
+  /// `archived`, không xóa cứng, để giao dịch cũ vẫn hiển thị đúng. Trả về id.
+  Future<String> saveCategory(String uid, Category category);
 
   /// Lưu thứ tự mới theo vị trí trong [categories].
   Future<void> reorderCategories(String uid, List<Category> categories);
@@ -149,9 +149,10 @@ class FirestoreCategoryRepository implements CategoryRepository {
       );
 
   @override
-  Future<void> saveCategory(String uid, Category category) {
+  Future<String> saveCategory(String uid, Category category) async {
     final ref = _categories(uid).doc(category.id.isEmpty ? null : category.id);
-    return commitOfflineFirst(ref.set(categoryToFirestore(category)));
+    await commitOfflineFirst(ref.set(categoryToFirestore(category)));
+    return ref.id;
   }
 
   @override

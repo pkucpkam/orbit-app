@@ -11,15 +11,16 @@ import 'package:quy_dao/core/widgets/empty_state_view.dart';
 import 'package:quy_dao/core/widgets/month_switcher.dart';
 import 'package:quy_dao/core/widgets/surface_card.dart';
 import 'package:quy_dao/data/providers/app_state_providers.dart';
-import 'package:quy_dao/data/repositories/budget_repository.dart';
 import 'package:quy_dao/data/repositories/month_summary_repository.dart';
 import 'package:quy_dao/data/repositories/transaction_repository.dart';
 import 'package:quy_dao/data/repositories/user_repository.dart';
+import 'package:quy_dao/data/repositories/wallet_repository.dart';
 import 'package:quy_dao/features/home/presentation/fixed_expenses_card.dart';
 import 'package:quy_dao/features/home/presentation/month_message_card.dart';
 import 'package:quy_dao/features/home/presentation/overview_cards.dart';
 import 'package:quy_dao/features/home/presentation/spending_hero_card.dart';
 import 'package:quy_dao/features/home/presentation/streak_card.dart';
+import 'package:quy_dao/features/recurring/presentation/installment_tile.dart';
 import 'package:quy_dao/features/transactions/presentation/transaction_sheet.dart';
 import 'package:quy_dao/features/transactions/presentation/transaction_tile.dart';
 
@@ -32,11 +33,12 @@ class OverviewScreen extends ConsumerWidget {
     final monthKey = ref.watch(selectedMonthKeyProvider);
     final currentMonthKey = ref.watch(currentMonthKeyProvider);
     final isCurrentMonth = monthKey == currentMonthKey;
+    final summary = ref.watch(selectedMonthSummaryProvider);
     final isPastMonth = monthKey.compareTo(currentMonthKey) < 0;
 
     void refresh() => ref
       ..invalidate(monthSummariesStreamProvider)
-      ..invalidate(budgetsStreamProvider(monthKey))
+      ..invalidate(allWalletsStreamProvider)
       ..invalidate(transactionsStreamProvider(monthKey));
 
     return Scaffold(
@@ -48,7 +50,7 @@ class OverviewScreen extends ConsumerWidget {
             child: AsyncContent(
               values: <AsyncValue<Object?>>[
                 ref.watch(monthSummariesStreamProvider),
-                ref.watch(budgetsStreamProvider(monthKey)),
+                ref.watch(allWalletsStreamProvider),
                 ref.watch(transactionsStreamProvider(monthKey)),
               ],
               skeletonHeights: const <double>[220.0, 96.0, 140.0, 88.0],
@@ -72,17 +74,20 @@ class OverviewScreen extends ConsumerWidget {
                       MonthRecapCard(),
                       SizedBox(height: AppTokens.space12),
                     ],
-                    const SpendingHeroCard(),
+                    // Số dư ví là của hiện tại nên không áp cho tháng khác.
                     if (isCurrentMonth) ...const <Widget>[
+                      SpendingHeroCard(),
                       SizedBox(height: AppTokens.space12),
                       MotivationLine(),
+                      SizedBox(height: AppTokens.space12),
                     ],
-                    const SizedBox(height: AppTokens.space12),
-                    const CashFlowCard(),
-                    const SizedBox(height: AppTokens.space12),
-                    const PlannedVersusActualCard(),
+                    CashFlowCard(
+                      income: summary.totalIncome,
+                      expense: summary.totalExpense,
+                    ),
                     if (isCurrentMonth) ...<Widget>[
                       const FixedExpensesCard(),
+                      const InstallmentsCard(),
                       const FeaturedGoalCard(),
                       const SizedBox(height: AppTokens.space12),
                       const StreakCard(),

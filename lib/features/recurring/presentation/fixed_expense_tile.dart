@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
+import 'package:quy_dao/core/router/app_routes.dart';
 import 'package:quy_dao/core/strings/app_strings.dart';
 import 'package:quy_dao/core/theme/app_text_styles.dart';
 import 'package:quy_dao/core/theme/app_tokens.dart';
@@ -9,13 +11,15 @@ import 'package:quy_dao/core/widgets/app_sheet.dart';
 import 'package:quy_dao/core/widgets/feedback.dart';
 import 'package:quy_dao/data/providers/app_state_providers.dart';
 import 'package:quy_dao/features/recurring/application/fixed_expense_providers.dart';
+import 'package:quy_dao/features/recurring/application/installment_providers.dart';
 import 'package:quy_dao/features/recurring/domain/fixed_expense.dart';
+import 'package:quy_dao/features/recurring/domain/installment.dart';
 import 'package:quy_dao/features/recurring/presentation/fixed_expense_sheet.dart';
 import 'package:quy_dao/features/recurring/presentation/payment_amount_sheet.dart';
 import 'package:quy_dao/features/transactions/application/transaction_actions.dart';
 
 /// Một khoản cố định: tick để trừ tiền ví, bỏ tick để hoàn lại. Chạm vào phần
-/// còn lại của dòng để sửa khoản.
+/// còn lại của dòng để sửa khoản, hoặc xem tiến độ nếu là trả góp.
 class FixedExpenseTile extends ConsumerStatefulWidget {
   const FixedExpenseTile(this.item, {super.key});
 
@@ -32,14 +36,14 @@ class _FixedExpenseTileState extends ConsumerState<FixedExpenseTile> {
   Future<void> _toggle(String title) async {
     final messenger = ScaffoldMessenger.of(context);
     final actions = ref.read(transactionActionsProvider);
-    final (:expense, dueDate: _, :payment) = widget.item;
+    final (:expense, dueDate: _, :amountDue, :payment) = widget.item;
     final monthKey = ref.read(selectedMonthKeyProvider);
 
     int? amount;
     if (payment == null && expense.isVariableAmount) {
       amount = await showAppSheet<int>(
         context,
-        PaymentAmountSheet(title: title, expectedAmount: expense.amount),
+        PaymentAmountSheet(title: title, expectedAmount: amountDue),
       );
       if (amount == null || !mounted) return;
     }
@@ -76,7 +80,7 @@ class _FixedExpenseTileState extends ConsumerState<FixedExpenseTile> {
 
   @override
   Widget build(BuildContext context) {
-    final (:expense, :dueDate, :payment) = widget.item;
+    final (:expense, :dueDate, :amountDue, :payment) = widget.item;
     final isPaid = payment != null;
     final isOverdue = !isPaid && dueDate.isBefore(ref.watch(todayProvider));
     // Chưa tới tháng đó thì chưa thể trừ tiền.
@@ -85,17 +89,19 @@ class _FixedExpenseTileState extends ConsumerState<FixedExpenseTile> {
             .watch(selectedMonthKeyProvider)
             .compareTo(ref.watch(currentMonthKeyProvider)) >
         0;
-    final title = expense.note.isEmpty
-        ? ref.watch(categoryMapProvider)[expense.categoryId]?.name ??
-              AppStrings.uncategorized
-        : expense.note;
+    final title = recurringName(expense, ref.watch(categoryMapProvider));
+    final installment = ref
+        .watch(installmentsProvider)
+        .where((progress) => progress.plan.id == expense.id)
+        .firstOrNull;
     final date = formatShortDate(payment?.date ?? dueDate);
     final walletName = ref
         .watch(walletMapProvider)[payment?.walletId ?? expense.walletId]
         ?.name;
     return InkWell(
-      onTap: () =>
-          showAppSheet<void>(context, FixedExpenseSheet(expense: expense)),
+      onTap: () => isInstallment(expense)
+          ? context.push(AppRoutes.installmentDetail(expense.id))
+          : showAppSheet<void>(context, FixedExpenseSheet(expense: expense)),
       child: Padding(
         padding: const EdgeInsets.fromLTRB(
           AppTokens.space4,
@@ -129,6 +135,8 @@ class _FixedExpenseTileState extends ConsumerState<FixedExpenseTile> {
                   Text(
                     <String>[
                       isPaid ? AppStrings.paidOn(date) : AppStrings.dueOn(date),
+                      if (installment != null)
+                        AppStrings.installmentPercent(installment.percent),
                       ?walletName,
                     ].join(' · '),
                     maxLines: 1,
@@ -143,8 +151,8 @@ class _FixedExpenseTileState extends ConsumerState<FixedExpenseTile> {
             const SizedBox(width: AppTokens.space8),
             Text(
               !isPaid && expense.isVariableAmount
-                  ? AppStrings.approximately(formatMoneyVnd(expense.amount))
-                  : formatMoneyVnd(payment?.amount ?? expense.amount),
+                  ? AppStrings.approximately(formatMoneyVnd(amountDue))
+                  : formatMoneyVnd(payment?.amount ?? amountDue),
               style: AppTextStyles.itemTitle.copyWith(
                 color: isPaid ? AppTokens.slateGray : null,
               ),

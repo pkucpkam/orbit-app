@@ -12,6 +12,9 @@ import 'package:quy_dao/data/models/saving_goal.dart';
 import 'package:quy_dao/data/repositories/app_providers.dart';
 import 'package:quy_dao/data/repositories/firestore_dates.dart';
 import 'package:quy_dao/data/repositories/offline_write.dart';
+import 'package:quy_dao/data/repositories/transaction_batch.dart';
+import 'package:quy_dao/data/repositories/transaction_repository.dart';
+import 'package:quy_dao/features/transactions/domain/transaction_effect.dart';
 
 abstract interface class GoalRepository {
   /// Mọi mục tiêu, kể cả đã hoàn thành hoặc lưu trữ, mới tạo trước.
@@ -32,10 +35,16 @@ abstract interface class GoalRepository {
   });
 
   Future<void> setStatus(String uid, String goalId, String status);
+
+  /// Xóa mục tiêu cùng mọi lần gửi, rút của nó; tiền trở về ví như chưa từng
+  /// gửi. Cần có mạng để chắc chắn đọc đủ các giao dịch.
+  Future<void> deleteGoal(String uid, String goalId);
 }
 
 class FirestoreGoalRepository implements GoalRepository {
   FirestoreGoalRepository(this._firestore);
+
+  static const Duration _serverReadTimeout = Duration(seconds: 10);
 
   final FirebaseFirestore _firestore;
 
@@ -95,6 +104,27 @@ class FirestoreGoalRepository implements GoalRepository {
       commitOfflineFirst(
         _goals(uid).doc(goalId).update(<String, dynamic>{'status': status}),
       );
+
+  @override
+  Future<void> deleteGoal(String uid, String goalId) async {
+    // Cache có thể thiếu giao dịch cũ; xóa sót thì ví sẽ không được hoàn đủ.
+    final snapshot = await _firestore
+        .collection(FirestorePaths.transactionsCollection(uid))
+        .where('goalId', isEqualTo: goalId)
+        .get(const GetOptions(source: Source.server))
+        .timeout(_serverReadTimeout);
+    final batch = _firestore.batch();
+    final effect = TransactionEffect();
+    for (final doc in snapshot.docs) {
+      batch.delete(doc.reference);
+      effect.remove(transactionFromDoc(doc));
+    }
+    // Mục tiêu bị xóa ngay trong batch này nên không cần cập nhật số đã gom.
+    effect.goals.clear();
+    writeTransactionEffect(batch, _firestore, uid, effect);
+    batch.delete(_goals(uid).doc(goalId));
+    await commitOfflineFirst(batch.commit());
+  }
 
   static SavingGoal _fromDoc(DocumentSnapshot<Map<String, dynamic>> doc) =>
       SavingGoal.fromJson(<String, dynamic>{

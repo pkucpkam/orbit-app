@@ -19,6 +19,8 @@ abstract class RecurringTransaction with _$RecurringTransaction {
     @Default(true) bool active,
     int? dueDay, // 1–31: khoản cố định, chờ người dùng tick thay vì tự ghi
     @Default(false) bool isVariableAmount, // hỏi số tiền thực trả khi tick
+    int? installmentTotal, // tổng phải trả: khoản cố định là trả góp
+    @Default(0) int installmentPaidBefore, // đã trả trước khi theo dõi
   }) = _RecurringTransaction;
 
   factory RecurringTransaction.fromJson(Map<String, dynamic> json) =>

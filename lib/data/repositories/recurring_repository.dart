@@ -111,6 +111,9 @@ class FirestoreRecurringRepository implements RecurringRepository {
         'active': recurring.active,
         'dueDay': ?recurring.dueDay,
         if (recurring.isVariableAmount) 'isVariableAmount': true,
+        'installmentTotal': ?recurring.installmentTotal,
+        if (recurring.installmentPaidBefore > 0)
+          'installmentPaidBefore': recurring.installmentPaidBefore,
       };
 }
 

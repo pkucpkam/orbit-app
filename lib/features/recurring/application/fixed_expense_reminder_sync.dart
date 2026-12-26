@@ -3,11 +3,11 @@ import 'package:quy_dao/core/services/app_preferences.dart';
 import 'package:quy_dao/core/services/notification_service.dart';
 import 'package:quy_dao/core/strings/app_strings.dart';
 import 'package:quy_dao/core/utils/month_key.dart';
-import 'package:quy_dao/data/models/recurring_transaction.dart';
 import 'package:quy_dao/data/models/transaction.dart';
 import 'package:quy_dao/data/providers/app_state_providers.dart';
 import 'package:quy_dao/data/repositories/recurring_repository.dart';
 import 'package:quy_dao/data/repositories/transaction_repository.dart';
+import 'package:quy_dao/features/recurring/application/installment_providers.dart';
 import 'package:quy_dao/features/recurring/domain/fixed_expense.dart';
 import 'package:quy_dao/features/recurring/domain/fixed_expense_reminder.dart';
 
@@ -43,6 +43,7 @@ final fixedExpenseReminderSyncProvider = FutureProvider<void>((ref) async {
   final monthStartDay = ref.watch(monthStartDayProvider);
   final recurring = ref.watch(recurringStreamProvider).value;
   final transactions = ref.watch(transactionsStreamProvider(monthKey)).value;
+  final installments = ref.watch(installmentsProvider);
   final categories = ref.watch(categoryMapProvider);
   ref.watch(todayProvider);
   // Chưa tải xong mà đặt lịch thì khoản đã chi vẫn bị nhắc.
@@ -54,10 +55,8 @@ final fixedExpenseReminderSyncProvider = FutureProvider<void>((ref) async {
         monthTransactions: payments,
         monthKey: key,
         monthStartDay: monthStartDay,
+        installments: installments,
       );
-  String nameOf(RecurringTransaction expense) => expense.note.isNotEmpty
-      ? expense.note
-      : categories[expense.categoryId]?.name ?? AppStrings.uncategorized;
 
   // Kèm tháng sau để vẫn được nhắc dù cả tuần không mở app.
   final reminders = fixedExpenseReminders(<FixedExpenseItem>[
@@ -70,7 +69,9 @@ final fixedExpenseReminderSyncProvider = FutureProvider<void>((ref) async {
         time: reminder.time,
         title: AppStrings.fixedReminderTitle,
         body: AppStrings.fixedReminderBody(
-          reminder.items.map((item) => nameOf(item.expense)).join(', '),
+          reminder.items
+              .map((item) => recurringName(item.expense, categories))
+              .join(', '),
           isDueToday: reminder.isDueToday,
         ),
       ),

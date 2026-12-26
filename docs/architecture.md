@@ -58,7 +58,7 @@ lib/
     services/                  // Thông báo, sinh trắc học, chia sẻ file, tùy chọn thiết bị
     strings/                   // app_strings.dart (Toàn bộ text UI tiếng Việt)
     utils/                     // money_format.dart, month_key.dart
-    widgets/                   // PillButton, OrbitProgressRing, BudgetBar, ...
+    widgets/                   // PillButton, OrbitProgressRing, ...
   data/                        // Tầng dữ liệu chung
     firestore_paths.dart       // Hằng số path collection & document
     models/                    // Model dùng chung
@@ -67,7 +67,6 @@ lib/
     auth/
     home/
     transactions/
-    budgets/
     savings/
     reports/
     recurring/                 // Giao dịch định kỳ
@@ -99,7 +98,7 @@ Dưới đây là danh sách toàn bộ thư viện được cài đặt thực 
 | **`freezed_annotation`** | `^3.1.0` (3.1.0) | Annotation sinh model bất biến |
 | **`json_annotation`** | `^4.12.0` (4.12.0) | Annotation chuyển đổi tuần tự hóa JSON |
 | **`intl`** | `^0.20.2` (0.20.2) | Định dạng tiền VND và thời gian theo chuẩn locale vi_VN |
-| **`fl_chart`** | `^1.2.0` (1.2.0) | Vẽ biểu đồ donut danh mục, xu hướng thu chi và cột ngân sách |
+| **`fl_chart`** | `^1.2.0` (1.2.0) | Vẽ biểu đồ donut danh mục, và xu hướng thu chi |
 | **`flutter_local_notifications`** | `^22.3.1` (22.3.1) | Thông báo nhắc nhở ghi chép hằng ngày trên thiết bị |
 | **`local_auth`** | `^3.0.2` (3.0.2) | Khóa ứng dụng bảo mật bằng vân tay và Face ID |
 | **`flutter_localizations`** | SDK | Bộ chọn ngày giờ và nhãn hệ thống bằng tiếng Việt; cố định `intl` ở 0.20.2 |

@@ -28,6 +28,9 @@ abstract interface class TransactionRepository {
     int limit = 30,
   });
 
+  /// Mọi giao dịch sinh từ một khoản định kỳ hoặc trả góp, mới nhất trước.
+  Stream<List<Transaction>> watchByRecurring(String uid, String recurringId);
+
   /// Các khoản chi lớn nhất của [monthKeys], chỉ đọc [limit] document.
   ///
   /// Khi index chưa được deploy thì đọc mọi khoản chi của kỳ, nên kết quả có
@@ -115,6 +118,17 @@ class FirestoreTransactionRepository implements TransactionRepository {
         .orderBy('date', descending: true)
         .limit(limit),
   );
+
+  // Sắp xếp phía client để không cần thêm composite index; mỗi khoản chỉ có
+  // một vài chục lần trả.
+  @override
+  Stream<List<Transaction>> watchByRecurring(String uid, String recurringId) =>
+      _watch(
+        _transactions(uid).where('recurringId', isEqualTo: recurringId),
+      ).map(
+        (transactions) =>
+            transactions..sort((a, b) => b.date.compareTo(a.date)),
+      );
 
   @override
   Stream<List<Transaction>> watchLargestExpenses(

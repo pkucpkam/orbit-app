@@ -206,9 +206,9 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                 onTap: () => context.push(AppRoutes.categories),
               ),
               _SettingsTile(
-                icon: Icons.checklist_rounded,
-                title: AppStrings.fixedExpenses,
-                onTap: () => context.push(AppRoutes.fixedExpenses),
+                icon: Icons.credit_score_rounded,
+                title: AppStrings.installments,
+                onTap: () => context.push(AppRoutes.installments),
               ),
               _SettingsTile(
                 icon: Icons.event_repeat_rounded,

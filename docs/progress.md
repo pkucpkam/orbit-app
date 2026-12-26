@@ -51,6 +51,8 @@ Tiến độ phát triển được chia theo 5 giai đoạn roadmap chính quy 
 ---
 
 ## Giai đoạn 3: Ngân sách & Dự tính vs Thực tế (Budgets)
+> **Đã gỡ bỏ** ngày 2026-12-26, thay bằng tab Cố định (mục 6.17, ADR-0007).
+>
 > **Mục tiêu:** Giúp người dùng nắm bắt kế hoạch tài chính từng tháng. Xong khi đổi một khoản chi thì thanh ngân sách đổi ngay lập tức.
 
 - [x] **3.1. Thiết lập Ngân sách Tháng**
@@ -121,6 +123,16 @@ Tiến độ phát triển được chia theo 5 giai đoạn roadmap chính quy 
   - *Xong khi:* Nhắc hạn khoản cố định; không nhắc ngày đã ghi; che đa nhiệm khi bật khóa; cẩm nang có tính năng mới; đóng gói Plus Jakarta Sans.
 - [x] **6.12. CI & tối ưu báo cáo**
   - *Xong khi:* GitHub Actions chạy format, analyze, test và test rules; báo cáo quý và năm chỉ đọc 5 khoản chi lớn nhất; bỏ index không dùng.
+- [x] **6.13. Ô số tiền nhập trực tiếp**
+  - *Xong khi:* Ô số tiền ở màn Thêm giao dịch có con trỏ, nhận cả bàn phím rời và tự thêm dấu chấm; lỗi "nhập số tiền" biến mất khi gõ lại.
+- [x] **6.14. Theo dõi trả góp (TXN-7)**
+  - *Xong khi:* Thấy phần trăm đã trả, hạn kỳ tới và kỳ cuối dự kiến; trả bằng tick hoặc từ màn thêm khoản chi; trả đủ thì tự dừng (ADR-0006).
+- [x] **6.15. Xóa khoản nhập nhầm**
+  - *Xong khi:* Màn sửa giao dịch có nút Xóa kèm Hoàn tác; xóa được mục tiêu tiết kiệm, tiền trở về ví và tổng tháng đúng.
+- [x] **6.16. Tạo danh mục tại chỗ**
+  - *Xong khi:* Lưới chọn danh mục ở giao dịch, khoản cố định và định kỳ có ô "Thêm mục"; tạo xong được chọn luôn.
+- [x] **6.17. Bỏ ngân sách, thêm tab Cố định**
+  - *Xong khi:* Không còn màn, thẻ hay thông báo nào về ngân sách; tab Cố định liệt kê khoản để tick; "Còn có thể chi" = tiền trong ví trừ khoản cố định chưa chi (ADR-0007).
 - [ ] **6.7. Deploy rules và index mới**
   - *Xong khi:* `firestore.rules` (thêm `isWithdrawal`, chặn ghi trùng định kỳ) và `firestore.indexes.json` đã được deploy lên project dev và prod.
 - [ ] **6.8. Chuẩn bị phát hành**

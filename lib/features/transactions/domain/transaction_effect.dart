@@ -36,6 +36,9 @@ class TransactionEffect {
   /// Cộng dồn thêm tác động của [tx], dùng khi tính lại toàn bộ số liệu.
   void add(Transaction tx) => _apply(tx, 1);
 
+  /// Cộng dồn việc xóa [tx], dùng khi xóa nhiều giao dịch trong một batch.
+  void remove(Transaction tx) => _apply(tx, -1);
+
   MonthDelta monthDelta(String monthKey) =>
       months.putIfAbsent(monthKey, MonthDelta.new);
 

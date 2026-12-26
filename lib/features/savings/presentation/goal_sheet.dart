@@ -133,13 +133,13 @@ class _GoalSheetState extends ConsumerState<GoalSheet> with SaveFormState {
         const FieldLabel(AppStrings.goalTargetAmount),
         MoneyField(
           controller: _targetController,
-          onChanged: (_) => setState(() {}),
+          onChanged: (_) => clearFormError(),
         ),
         if (_goal == null) ...<Widget>[
           const FieldLabel(AppStrings.alreadySaved),
           MoneyField(
             controller: _savedController,
-            onChanged: (_) => setState(() {}),
+            onChanged: (_) => clearFormError(),
           ),
         ],
         const FieldLabel(AppStrings.deadline),

@@ -5,19 +5,20 @@ import 'package:quy_dao/data/models/transaction.dart';
 import 'package:quy_dao/features/home/domain/month_overview.dart';
 
 /// Tình trạng của tháng hiện tại, quyết định câu động lực trên Tổng quan.
-enum MonthMood { justStarted, noPlan, comfortable, nearLimit, overLimit }
+enum MonthMood { justStarted, comfortable, nearIncome, overIncome }
 
-const int _nearLimitPercent = 80;
+const int _nearIncomePercent = 80;
 
+/// Chưa ghi khoản thu nào thì không có mốc để so, nên không cảnh báo.
 MonthMood monthMood(MonthOverview overview) {
   final summary = overview.summary;
   if (summary.totalIncome == 0 && summary.totalExpense == 0) {
     return MonthMood.justStarted;
   }
-  if (!overview.hasPlan) return MonthMood.noPlan;
-  if (overview.remainingToSpend < 0) return MonthMood.overLimit;
-  return overview.usedPercent >= _nearLimitPercent || overview.freeToSpend == 0
-      ? MonthMood.nearLimit
+  if (summary.totalIncome == 0) return MonthMood.comfortable;
+  if (overview.balance < 0) return MonthMood.overIncome;
+  return overview.spentPercent >= _nearIncomePercent
+      ? MonthMood.nearIncome
       : MonthMood.comfortable;
 }
 

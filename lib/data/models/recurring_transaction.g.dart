@@ -21,6 +21,8 @@ _RecurringTransaction _$RecurringTransactionFromJson(
   active: json['active'] as bool? ?? true,
   dueDay: (json['dueDay'] as num?)?.toInt(),
   isVariableAmount: json['isVariableAmount'] as bool? ?? false,
+  installmentTotal: (json['installmentTotal'] as num?)?.toInt(),
+  installmentPaidBefore: (json['installmentPaidBefore'] as num?)?.toInt() ?? 0,
 );
 
 Map<String, dynamic> _$RecurringTransactionToJson(
@@ -38,4 +40,6 @@ Map<String, dynamic> _$RecurringTransactionToJson(
   'active': instance.active,
   'dueDay': instance.dueDay,
   'isVariableAmount': instance.isVariableAmount,
+  'installmentTotal': instance.installmentTotal,
+  'installmentPaidBefore': instance.installmentPaidBefore,
 };

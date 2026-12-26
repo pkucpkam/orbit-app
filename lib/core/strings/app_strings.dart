@@ -11,7 +11,7 @@ abstract final class AppStrings {
   // ---------------------------------------------------------------------------
   static const String tabOverview = 'Tổng quan';
   static const String tabTransactions = 'Giao dịch';
-  static const String tabBudgets = 'Ngân sách';
+  static const String tabFixedExpenses = 'Cố định';
   static const String tabSavings = 'Tiết kiệm';
 
   // ---------------------------------------------------------------------------
@@ -46,7 +46,6 @@ abstract final class AppStrings {
   // ---------------------------------------------------------------------------
   static const String emptyTransactions =
       'Chưa có giao dịch tháng này, thêm khoản đầu tiên';
-  static const String emptyBudgets = 'Chưa có dự tính ngân sách cho tháng này';
   static const String emptySavings =
       'Chưa có mục tiêu tiết kiệm, hãy tạo mục tiêu đầu tiên';
   static const String errorGeneral = 'Đã xảy ra sự cố, vui lòng thử lại';
@@ -65,22 +64,14 @@ abstract final class AppStrings {
   static const String wallet = 'Ví';
   static const String destinationWallet = 'Ví nhận';
   static const String note = 'Ghi chú';
+  static const String noteOptional = 'Ghi chú (không bắt buộc)';
   static const String date = 'Ngày';
   static const String today = 'Hôm nay';
 
   // ---------------------------------------------------------------------------
-  // Tổng quan & Ngân sách
+  // Tổng quan
   // ---------------------------------------------------------------------------
   static const String remainingToSpend = 'Còn có thể chi';
-  static const String plannedExpense = 'Dự tính chi';
-  static const String plannedIncome = 'Dự tính thu';
-  static const String copyFromLastMonth = 'Sao chép từ tháng trước';
-
-  /// Thông báo tỷ lệ ngân sách với ngôn ngữ trung tính, không phán xét.
-  static String budgetUsageNotice({
-    required int percent,
-    required String category,
-  }) => 'Đã dùng $percent% ngân sách $category';
 
   // ---------------------------------------------------------------------------
   // Tiết kiệm & Động lực
@@ -139,13 +130,9 @@ abstract final class AppStrings {
   static const String dailyChannelName = 'Nhắc ghi chép hằng ngày';
   static const String dailyChannelDescription =
       'Nhắc bạn ghi lại thu chi vào cuối ngày';
-  static const String budgetChannelName = 'Cảnh báo ngân sách';
-  static const String budgetChannelDescription =
-      'Báo khi một danh mục chạm 80% hoặc 100% dự tính';
   static const String dailyReminderTitle = 'Đã đến giờ tổng kết ngày';
   static const String dailyReminderBody =
       'Dành 10 giây ghi lại các khoản thu chi hôm nay để giữ vững quỹ đạo tài chính.';
-  static const String budgetAlertTitle = 'Cập nhật ngân sách';
 
   // ---------------------------------------------------------------------------
   // Xác thực & Tài khoản
@@ -200,8 +187,6 @@ abstract final class AppStrings {
   // Biểu mẫu nhập liệu & Thao tác
   // ---------------------------------------------------------------------------
   static const String addTransaction = 'Thêm giao dịch';
-  static const String setBudget = 'Đặt ngân sách';
-  static const String plannedAmount = 'Số tiền dự tính';
   static const String goalName = 'Tên mục tiêu';
   static const String deadline = 'Thời hạn';
   static const String selectCategory = 'Chọn danh mục';
@@ -226,7 +211,7 @@ abstract final class AppStrings {
   static const String guideStep1Badge = '1. Triết lý Quỹ Đạo';
   static const String guideStep1Title = 'Vòng Quỹ Đạo Tài Chính';
   static const String guideStep1Desc =
-      'Quỹ Đạo giúp bạn trực quan hóa tốc độ chi tiêu so với thời gian trong tháng. Vòng màu cam biểu thị tiến độ ngân sách, giúp bạn luôn chủ động trước khi tiền kịp cạn.';
+      'Quỹ Đạo giúp bạn cho thấy tháng này còn có thể chi bao nhiêu, đã trừ sẵn các khoản cố định chưa trả. Vòng màu cam là phần thu của tháng đã chi ra.';
   static const String guideStep1Tip =
       'Mẹo: Quan sát chỉ số "Chi được mỗi ngày" để biết hôm nay bạn có thể tiêu tối đa bao nhiêu mà vẫn an toàn.';
 
@@ -238,13 +223,13 @@ abstract final class AppStrings {
   static const String guideStep2Tip =
       'Mẹo: Đặt thói quen ghi nhận ngay sau khi thanh toán hoặc tổng kết nhanh vào 21:00 mỗi tối.';
 
-  // Bước 3: Ngân Sách Dự Tính
-  static const String guideStep3Badge = '3. Kế hoạch ngân sách';
-  static const String guideStep3Title = 'Dự Tính & Hạn Mức Ngày';
+  // Bước 3: Khoản cố định
+  static const String guideStep3Badge = '3. Khoản cố định';
+  static const String guideStep3Title = 'Trả Xong Thì Tick';
   static const String guideStep3Desc =
-      'Phân bổ hạn mức chi cho từng danh mục thiết yếu như Ăn uống, Mua sắm, Di chuyển. Đầu tháng mới, bạn có thể sao chép toàn bộ kế hoạch từ tháng trước chỉ với 1 chạm.';
+      'Liệt kê tiền nhà, điện, mạng một lần trong tab Cố định. Trả khoản nào thì tick khoản đó để trừ tiền ví, bỏ tick thì tiền được hoàn lại. Sang tháng mới danh sách tự về chưa trả.';
   static const String guideStep3Tip =
-      'Mẹo: Khi đạt 80% ngân sách, hệ thống sẽ gửi nhắc nhở trung tính, tôn trọng để bạn chủ động cân đối.';
+      'Mẹo: Khoản có số tiền thay đổi như tiền điện sẽ hỏi số thực trả khi bạn tick.';
 
   // Bước 4: Tích Lũy Cột Mốc
   static const String guideStep4Badge = '4. Tích lũy thông minh';
@@ -267,15 +252,14 @@ abstract final class AppStrings {
   static const String faq1Question =
       'Chỉ số "Chi được mỗi ngày" được tính như thế nào?';
   static const String faq1Answer =
-      'Bằng số tiền còn có thể chi chia cho số ngày còn lại của tháng, tính cả hôm nay. Nếu chưa đặt dự tính chi, Orbit lấy dự tính thu trừ đi phần cần gom cho các mục tiêu.';
+      'Lấy tổng tiền trong các ví trừ khoản cố định chưa trả của tháng, rồi chia cho số ngày còn lại, tính cả hôm nay.';
   static const String faq2Question =
       'Ứng dụng có dùng được khi mất kết nối mạng (offline) không?';
   static const String faq2Answer =
       'Hoàn toàn được. Mọi giao dịch được lưu cục bộ tức thì và tự động đồng bộ lên đám mây khi điện thoại có kết nối trở lại.';
-  static const String faq3Question =
-      'Làm sao để sao chép ngân sách sang tháng mới?';
+  static const String faq3Question = 'Tick nhầm khoản cố định thì sao?';
   static const String faq3Answer =
-      'Tại tab Ngân sách, chuyển sang tháng mới và nhấn nút "Sao chép từ tháng trước" để giữ nguyên kế hoạch chi tiêu nhanh chóng.';
+      'Bỏ tick là được. Giao dịch của khoản đó bị xóa và tiền trở lại ví như trước.';
   static const String faq4Question =
       'Các cột mốc tích lũy 25%, 50%, 75% hoạt động ra sao?';
   static const String faq4Answer =
@@ -316,7 +300,7 @@ abstract final class AppStrings {
       'Chạm nút cộng, nhập số tiền, chọn danh mục. Có mạng hay không đều ghi được.';
   static const String welcomeSlide2Title = 'Biết mình còn chi được bao nhiêu';
   static const String welcomeSlide2Description =
-      'Đặt dự tính cho từng danh mục và xem mỗi ngày còn có thể chi bao nhiêu.';
+      'Tick các khoản cố định đã trả và xem mỗi ngày còn có thể chi bao nhiêu.';
   static const String welcomeSlide3Title = 'Tiến dần đến mục tiêu';
   static const String welcomeSlide3Description =
       'Chia mục tiêu lớn thành bốn cột mốc và biết mỗi tháng cần gom bao nhiêu.';
@@ -340,18 +324,10 @@ abstract final class AppStrings {
   // ---------------------------------------------------------------------------
   static String greeting(String name) =>
       name.isEmpty ? 'Xin chào' : 'Chào $name';
-  static String usedPercent(int percent) => 'Đã dùng $percent%';
+  static String spentOfIncome(int percent) => 'Đã chi $percent% khoản thu';
   static String dailyAllowance(String amount, int days) =>
       'Mỗi ngày có thể chi $amount trong $days ngày còn lại';
-  static const String monthEnded = 'Tháng này đã kết thúc';
-  static const String overPlan = 'Vượt dự tính';
-  static const String budgetPrompt =
-      'Đặt dự tính để biết tháng này còn có thể chi bao nhiêu.';
-  static const String planned = 'Dự tính';
-  static const String actual = 'Thực tế';
   static const String balanceShort = 'Dư';
-  static const String plannedVersusActual = 'Dự tính và thực tế';
-  static const String balanceDifference = 'Dư thực tế so với dự tính';
   static const String recentTransactions = 'Giao dịch gần đây';
   static const String loggedToday = 'Đã ghi hôm nay';
   static String longestStreak(int days) => 'Dài nhất: $days ngày';
@@ -403,21 +379,6 @@ abstract final class AppStrings {
   ];
 
   // ---------------------------------------------------------------------------
-  // Ngân sách
-  // ---------------------------------------------------------------------------
-  static const String deleteBudget = 'Bỏ dự tính này';
-  static const String allCategoriesPlanned =
-      'Mọi danh mục đều đã có dự tính trong tháng này.';
-  static const String nothingToCopy = 'Không có dự tính mới để sao chép';
-  static String budgetsCopied(int count) => 'Đã sao chép $count dự tính';
-  static String lastMonthActual(String amount) =>
-      'Thực tế tháng trước: $amount';
-  static String budgetLeft(String amount) => 'Còn $amount';
-  static String overBudgetBy(String amount) => 'Vượt $amount';
-  static const String incomeReached = 'Đã đạt dự tính';
-  static String incomeExpected(String amount) => 'Chờ thêm $amount';
-
-  // ---------------------------------------------------------------------------
   // Mục tiêu tiết kiệm
   // ---------------------------------------------------------------------------
   static const String activeGoals = 'Đang theo đuổi';
@@ -439,6 +400,12 @@ abstract final class AppStrings {
   static const String remaining = 'Còn thiếu';
   static const String archive = 'Lưu trữ';
   static const String archiveGoal = 'Lưu trữ mục tiêu';
+  static const String deleteGoal = 'Xóa mục tiêu';
+  static const String deleteGoalMessage =
+      'Mọi lần gửi và rút của mục tiêu này cũng bị xóa, tiền trở về ví như chưa từng gửi. Không hoàn tác được. Nếu chỉ muốn cất đi, bạn hãy chọn Lưu trữ.';
+  static const String goalDeleted = 'Đã xóa mục tiêu';
+  static const String deleteGoalFailed =
+      'Chưa xóa được. Bạn kiểm tra kết nối mạng rồi thử lại nhé.';
   static const String archiveGoalMessage =
       'Mục tiêu sẽ được cất vào mục Đã lưu trữ. Lịch sử và số tiền đã gom vẫn được giữ nguyên.';
   static String monthlyNeeded(String amount) => 'Cần gom $amount mỗi tháng';
@@ -505,7 +472,7 @@ abstract final class AppStrings {
   static const String guestSignOutMessage =
       'Bạn đang dùng tài khoản khách. Đăng xuất sẽ mất toàn bộ dữ liệu, trừ khi bạn lưu vào tài khoản trước.';
   static const String deleteAccountMessage =
-      'Toàn bộ giao dịch, ví, dự tính và mục tiêu sẽ bị xóa vĩnh viễn và không thể khôi phục. Bạn nên xuất CSV trước nếu cần giữ lại.';
+      'Toàn bộ giao dịch, ví, khoản cố định và mục tiêu sẽ bị xóa vĩnh viễn và không thể khôi phục. Bạn nên xuất CSV trước nếu cần giữ lại.';
   static const String deleteAccountAgree =
       'Tôi hiểu dữ liệu sẽ bị xóa vĩnh viễn';
   static const String deleteAccountConfirm = 'Xóa vĩnh viễn';
@@ -538,6 +505,7 @@ abstract final class AppStrings {
 
   // Danh mục
   static const String addCategory = 'Thêm danh mục';
+  static const String addCategoryShort = 'Thêm mục';
   static const String editCategory = 'Sửa danh mục';
   static const String categoryName = 'Tên danh mục';
   static const String enterCategoryName = 'Vui lòng nhập tên danh mục';
@@ -613,33 +581,80 @@ abstract final class AppStrings {
   static String dueOn(String date) => 'Hạn $date';
   static String paidOn(String date) => 'Đã chi $date';
 
+  // Trả góp: khoản cố định có tổng phải trả
+  static const String installments = 'Trả góp';
+  static const String addInstallment = 'Thêm khoản trả góp';
+  static const String editInstallment = 'Sửa khoản trả góp';
+  static const String installmentNotFound = 'Khoản trả góp này không còn nữa';
+  static const String emptyInstallments =
+      'Thêm khoản trả góp để xem đã trả bao nhiêu phần trăm và khi nào xong';
+  static const String installmentNameHint = 'Ví dụ: Điện thoại';
+  static const String isInstallment = 'Đây là khoản trả góp';
+  static const String isInstallmentHint =
+      'Theo dõi phần trăm đã trả, tự dừng khi trả đủ';
+  static const String installmentTotal = 'Tổng phải trả';
+  static const String installmentMonthly = 'Trả mỗi tháng';
+  static const String paidBefore = 'Đã trả từ trước';
+  static const String paidBeforeHint =
+      'Không gồm kỳ tháng này. Kỳ này bạn tick khi trả để trừ tiền ví.';
+  static const String enterInstallmentTotal = 'Vui lòng nhập tổng phải trả';
+  static const String paidBeforeTooHigh =
+      'Số đã trả phải nhỏ hơn tổng phải trả';
+  static const String installmentPaid = 'Đã trả';
+  static const String installmentRemaining = 'Còn phải trả';
+  static const String installmentPaidOff = 'Đã trả xong';
+  static const String nextInstallmentDue = 'Hạn kỳ tới';
+  static const String finalInstallmentDue = 'Kỳ cuối dự kiến';
+  static const String recordInstallment = 'Ghi lần trả';
+  static const String installmentHistory = 'Lịch sử trả';
+  static const String emptyInstallmentHistory =
+      'Chưa có lần trả nào được ghi trong ứng dụng';
+  static const String payInstallment = 'Trả cho khoản góp (nếu có)';
+  static const String notInstallment = 'Không phải trả góp';
+  static String payingInstallment(String name) => 'Trả góp: $name';
+  static String installmentOption(int percent, String remaining) =>
+      'Đã trả $percent% · Còn $remaining';
+  static String installmentPercent(int percent) => 'Đã trả $percent%';
+  static String installmentPaidOf(String paid, String total) =>
+      'Đã trả $paid / $total';
+  static String installmentDue(String next, String last) =>
+      'Hạn $next · Xong $last';
+  static String installmentTotalRemaining(String amount) =>
+      'Còn phải trả tổng cộng $amount';
+  static String periodsLeft(int count) => 'Còn $count kỳ';
+  static String installmentPreview(
+    String remaining,
+    int periods,
+    String last,
+  ) => 'Còn $remaining, $periods kỳ, kỳ cuối $last';
+
   // Minh họa và cẩm nang trong màn Hướng dẫn
   static const String guidePreviewDaily = 'Chi được mỗi ngày: 250.000 ₫';
   static const String guidePreviewQuickAdd = 'Thêm trong 5 giây';
-  static const String guidePreviewFood = 'Ăn uống';
-  static const String guidePreviewTransport = 'Di chuyển';
-  static const String guidePreviewShopping = 'Mua sắm';
+  static const String guidePreviewRent = 'Tiền nhà';
+  static const String guidePreviewInternet = 'Internet';
+  static const String guidePreviewPower = 'Tiền điện';
   static const String guidePreviewIncome = 'Thu nhập: 15.000.000 ₫';
   static const String guidePreviewExpense = 'Chi tiêu: 8.500.000 ₫';
   static const String handbook1Title = 'Vòng Quỹ Đạo & Hạn mức ngày';
   static const String handbook2Title = 'Ghi chép Thu - Chi - Chuyển ví';
-  static const String handbook3Title = 'Ngân sách & Sao chép nhanh';
+  static const String handbook3Title = 'Khoản cố định';
   static const String handbook4Title = 'Tích lũy & 4 Cột mốc Quỹ đạo';
   static const String handbook5Title = 'Báo cáo & Xu hướng chi tiêu';
   static const String handbook1Body =
-      'Vòng quỹ đạo đối chiếu thời gian đã trôi qua với tiến độ chi tiêu thực tế. Số còn có thể chi đã trừ sẵn các khoản cố định bạn chưa trả.';
+      'Vòng quỹ đạo cho biết đã chi bao nhiêu phần khoản thu của tháng. Số còn có thể chi là tiền trong ví, đã trừ sẵn các khoản cố định bạn chưa trả.';
   static const String handbook2Body =
       'Phân loại nguồn tiền rõ ràng giữa Tiền mặt, Ngân hàng, Ví điện tử. Số dư ví, tổng tháng và mục tiêu được cập nhật cùng lúc nên luôn khớp nhau.';
   static const String handbook3Body =
-      'Lập kế hoạch chi tiêu theo danh mục đầu tháng. Sử dụng tính năng "Sao chép từ tháng trước" để tiết kiệm thời gian lên ngân sách định kỳ.';
+      'Liệt kê tiền nhà, điện, mạng một lần trong tab Cố định, rồi tick khi đã trả để trừ tiền ví. Bỏ tick thì tiền được hoàn lại.';
   static const String handbook4Body =
       'Theo dõi hành trình hoàn thành mục tiêu tài chính tại các mốc 25%, 50%, 75% và 100%. Ứng dụng tự tính số tiền cần tích lũy mỗi tháng.';
   static const String handbook5Body =
       'Trực quan hóa tỷ trọng các danh mục chi nhiều nhất và dòng tiền thuần theo chu kỳ Tháng, Quý, Năm để tối ưu tài chính cá nhân.';
 
-  static const String handbook6Title = 'Khoản cố định & Giao dịch định kỳ';
+  static const String handbook6Title = 'Giao dịch định kỳ & Trả góp';
   static const String handbook6Body =
-      'Khoản chi cố định: liệt kê tiền nhà, điện, mạng rồi tick khi đã trả để trừ tiền ví. Giao dịch định kỳ: ứng dụng tự ghi khi đến ngày, hợp với lương hoặc gói thuê bao. Mỗi khoản chỉ nên tạo ở một nơi.';
+      'Giao dịch định kỳ: ứng dụng tự ghi khi đến ngày, hợp với lương hoặc gói thuê bao. Khoản đã có trong tab Cố định thì không cần tạo lại ở đây. Trả góp: khi thêm khoản cố định, bật "Đây là khoản trả góp" và nhập tổng phải trả để xem phần trăm đã trả và ngày trả xong.';
   static const String handbook7Title = 'Nhắc nhở đúng lúc';
   static const String handbook7Body =
       'Buổi tối được nhắc nếu hôm đó chưa ghi gì, và được nhắc trước một ngày khi khoản cố định sắp đến hạn. Đổi giờ hoặc tắt trong Cài đặt.';
@@ -650,25 +665,20 @@ abstract final class AppStrings {
   // Câu động lực và tổng kết tháng
   static const String moodJustStarted =
       'Tháng mới, ghi khoản đầu tiên để bắt đầu nhé.';
-  static const String moodNoPlan =
-      'Bạn đang ghi chép đều, thử đặt dự tính nhé.';
   static const String moodComfortable = 'Bạn đang đi đúng quỹ đạo của tháng.';
-  static const String moodNearLimit =
-      'Sắp chạm dự tính, bạn có thể cân đối lại các khoản còn lại.';
-  static const String moodOverLimit =
-      'Tháng này chi nhiều hơn dự tính, bạn có thể điều chỉnh kế hoạch.';
+  static const String moodNearIncome =
+      'Đã chi gần hết khoản thu tháng này, bạn có thể cân đối phần còn lại.';
+  static const String moodOverIncome =
+      'Tháng này chi nhiều hơn thu, xem Báo cáo để biết khoản nào lớn nhất.';
   static const String monthRecap = 'Tổng kết tháng';
-  static String recapAbovePlan(String amount) =>
-      'Dư nhiều hơn dự tính $amount.';
-  static String recapBelowPlan(String amount) => 'Dư ít hơn dự tính $amount.';
+  static String recapSurplus(String amount) => 'Tháng này dư $amount.';
+  static String recapDeficit(String amount) => 'Chi nhiều hơn thu $amount.';
   static String recapGoalGain(String goalName, int percent) =>
       '"$goalName" tiến thêm $percent%.';
-  static const String recapSuggestPlan =
-      'Gợi ý: đặt dự tính cho tháng sau để dễ theo dõi hơn.';
-  static const String recapSuggestAdjust =
-      'Gợi ý: xem lại danh mục vượt dự tính và chỉnh cho sát thực tế hơn.';
-  static const String recapSuggestKeep =
-      'Gợi ý: sao chép dự tính này sang tháng sau.';
+  static const String recapSuggestSave =
+      'Gợi ý: chuyển một phần tiền dư vào mục tiêu tiết kiệm.';
+  static const String recapSuggestReport =
+      'Gợi ý: xem Báo cáo để biết khoản nào chi nhiều nhất.';
   static const String overdueHint =
       'Mục tiêu đã quá hạn. Bạn có thể dời hạn để chia nhỏ số tiền cần gom.';
 
@@ -676,7 +686,7 @@ abstract final class AppStrings {
   static String reservedForFixed(String amount) =>
       'Đã để dành $amount cho khoản cố định chưa chi';
   static String fixedExpenseShortfall(String amount) =>
-      'Khoản cố định chưa chi nhiều hơn phần còn lại $amount';
+      'Tiền trong ví còn thiếu $amount để trả khoản cố định';
   static const String understood = 'Đã hiểu';
   static const String changeRejected =
       'Có thay đổi không đồng bộ được nên đã được hoàn lại. Bạn kiểm tra và ghi lại nhé.';

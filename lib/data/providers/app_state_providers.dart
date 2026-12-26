@@ -3,14 +3,12 @@ library;
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:quy_dao/core/utils/month_key.dart';
-import 'package:quy_dao/data/models/budget.dart';
 import 'package:quy_dao/data/models/category.dart';
 import 'package:quy_dao/data/models/domain_values.dart';
 import 'package:quy_dao/data/models/month_summary.dart';
 import 'package:quy_dao/data/models/saving_goal.dart';
 import 'package:quy_dao/data/models/transaction.dart';
 import 'package:quy_dao/data/models/wallet.dart';
-import 'package:quy_dao/data/repositories/budget_repository.dart';
 import 'package:quy_dao/data/repositories/category_repository.dart';
 import 'package:quy_dao/data/repositories/goal_repository.dart';
 import 'package:quy_dao/data/repositories/month_summary_repository.dart';
@@ -53,7 +51,7 @@ final currentMonthKeyProvider = Provider<String>(
   name: 'currentMonthKeyProvider',
 );
 
-/// Tháng đang xem, dùng chung cho Tổng quan, Giao dịch và Ngân sách.
+/// Tháng đang xem, dùng chung cho Tổng quan, Giao dịch và Khoản cố định.
 class SelectedMonthNotifier extends Notifier<String> {
   @override
   String build() => ref.watch(currentMonthKeyProvider);
@@ -120,8 +118,3 @@ final selectedMonthTransactionsProvider = Provider<List<Transaction>>((ref) {
   return ref.watch(transactionsStreamProvider(monthKey)).value ??
       const <Transaction>[];
 }, name: 'selectedMonthTransactionsProvider');
-
-final selectedMonthBudgetsProvider = Provider<List<Budget>>((ref) {
-  final monthKey = ref.watch(selectedMonthKeyProvider);
-  return ref.watch(budgetsStreamProvider(monthKey)).value ?? const <Budget>[];
-}, name: 'selectedMonthBudgetsProvider');

@@ -1,19 +1,13 @@
 import 'dart:async';
-import 'dart:developer' as developer;
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:quy_dao/core/services/app_preferences.dart';
-import 'package:quy_dao/core/services/notification_service.dart';
 import 'package:quy_dao/data/models/domain_values.dart';
 import 'package:quy_dao/data/models/saving_goal.dart';
 import 'package:quy_dao/data/models/transaction.dart';
-import 'package:quy_dao/data/providers/app_state_providers.dart';
 import 'package:quy_dao/data/repositories/app_providers.dart';
-import 'package:quy_dao/data/repositories/budget_repository.dart';
 import 'package:quy_dao/data/repositories/goal_repository.dart';
-import 'package:quy_dao/data/repositories/month_summary_repository.dart';
 import 'package:quy_dao/data/repositories/transaction_repository.dart';
-import 'package:quy_dao/features/budgets/domain/budget_math.dart';
 import 'package:quy_dao/features/savings/domain/goal_progress.dart';
 import 'package:quy_dao/features/transactions/domain/transaction_effect.dart';
 
@@ -27,8 +21,8 @@ class InsufficientGoalBalanceException implements Exception {
 /// Cột mốc vừa đạt để UI hiển thị lời chúc mừng.
 typedef MilestoneReached = ({SavingGoal goal, int milestone});
 
-/// Điều phối một thao tác giao dịch: ghi batch, cập nhật mục tiêu, cảnh báo
-/// ngân sách. UI chỉ gọi lớp này, không gọi thẳng repository.
+/// Điều phối một thao tác giao dịch: ghi batch rồi cập nhật mục tiêu. UI
+/// chỉ gọi lớp này, không gọi thẳng repository.
 class TransactionActions {
   TransactionActions(this._ref);
 
@@ -46,7 +40,6 @@ class TransactionActions {
     final uid = _requireUid();
     final effect = TransactionEffect.of(added: transaction, removed: original);
     final goals = _affectedGoals(effect);
-    final spentBefore = _categorySpent(transaction);
 
     final repository = _ref.read(transactionRepositoryProvider);
     if (original == null) {
@@ -58,7 +51,6 @@ class TransactionActions {
     if (shouldRememberChoices) {
       unawaited(_rememberChoices(uid, transaction));
     }
-    unawaited(_alertBudget(uid, transaction, effect, spentBefore));
     return _syncGoals(uid, goals, effect);
   }
 
@@ -140,73 +132,12 @@ class TransactionActions {
     return reached;
   }
 
-  int _categorySpent(Transaction transaction) =>
-      _ref
-          .read(monthSummariesStreamProvider)
-          .value?[transaction.monthKey]
-          ?.byCategory[transaction.categoryId] ??
-      0;
-
   Future<void> _rememberChoices(String uid, Transaction transaction) async {
     final preferences = _ref.read(appPreferencesProvider);
     await preferences.setLastWalletId(uid, transaction.walletId);
     final categoryId = transaction.categoryId;
     if (categoryId != null) {
       await preferences.setLastCategoryId(uid, transaction.type, categoryId);
-    }
-  }
-
-  /// Báo khi danh mục chạm 80% hoặc 100%, mỗi mức một lần mỗi tháng (BUD-4).
-  Future<void> _alertBudget(
-    String uid,
-    Transaction transaction,
-    TransactionEffect effect,
-    int spentBefore,
-  ) async {
-    final categoryId = transaction.categoryId;
-    final monthKey = transaction.monthKey;
-    if (transaction.type != TransactionType.expense ||
-        categoryId == null ||
-        monthKey != _ref.read(currentMonthKeyProvider)) {
-      return;
-    }
-    try {
-      final budgets = await _ref
-          .read(budgetRepositoryProvider)
-          .watchByMonth(uid, monthKey)
-          .first;
-      final planned = budgets
-          .where((budget) => budget.categoryId == categoryId)
-          .firstOrNull
-          ?.plannedAmount;
-      if (planned == null) return;
-
-      final spentAfter =
-          spentBefore + effect.categoryDelta(monthKey, categoryId);
-      final level = crossedBudgetLevel(
-        planned: planned,
-        spentBefore: spentBefore,
-        spentAfter: spentAfter,
-      );
-      if (level == null) return;
-      final isFirstTime = await _ref
-          .read(appPreferencesProvider)
-          .markBudgetAlertShown('${uid}_${monthKey}_${categoryId}_$level');
-      if (!isFirstTime) return;
-      await _ref
-          .read(notificationServiceProvider)
-          .showBudgetAlert(
-            categoryName:
-                _ref.read(categoryMapProvider)[categoryId]?.name ?? '',
-            percent: level,
-          );
-    } catch (error, stackTrace) {
-      // Cảnh báo chỉ là phần phụ, không được làm hỏng việc lưu giao dịch.
-      developer.log(
-        'Không gửi được cảnh báo ngân sách',
-        error: error,
-        stackTrace: stackTrace,
-      );
     }
   }
 }

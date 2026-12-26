@@ -27,8 +27,8 @@ Tài liệu ghi lại việc triển khai Design System từ `DESIGN.md` sang Fl
 
 #### Token màu bổ sung (Semantic - không có trong DESIGN.md):
 - **`semanticIncome`** (`#1B8755`): Màu xanh lục cho các khoản thu nhập (+).
-- **`semanticBudgetWarning`** (`#D97706`): Màu hổ phách/cam vàng cho cảnh báo nhẹ khi chi tiêu chạm ngưỡng 80% ngân sách.
-- **`semanticBudgetExceeded`** (`#C53030`): Màu đỏ cảnh báo trung tính khi chi tiêu vượt quá 100% ngân sách.
+- **`semanticBudgetWarning`** (`#D97706`): Màu hổ phách/cam vàng cho cảnh báo nhẹ (nhãn mục tiêu chậm tiến độ).
+- **`semanticBudgetExceeded`** (`#C53030`): Màu đỏ báo lỗi trong biểu mẫu.
 
 ### 1.2. Kiểu dáng & Bo góc (Border Radii)
 

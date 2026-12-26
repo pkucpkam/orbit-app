@@ -10,6 +10,8 @@ abstract final class FirestorePaths {
   static const String wallets = 'wallets';
   static const String categories = 'categories';
   static const String transactions = 'transactions';
+
+  /// Ngân sách của bản cũ (ADR-0007). App không còn đọc hay ghi, chỉ xóa cùng tài khoản.
   static const String budgets = 'budgets';
   static const String monthSummaries = 'monthSummaries';
   static const String goals = 'goals';
@@ -46,16 +48,6 @@ abstract final class FirestorePaths {
   /// Document giao dịch cụ thể: users/{uid}/transactions/{txId}
   static String transactionDoc(String uid, String txId) =>
       '${transactionsCollection(uid)}/$txId';
-
-  /// Collection ngân sách: users/{uid}/budgets
-  static String budgetsCollection(String uid) => '${userDoc(uid)}/$budgets';
-
-  /// Document ngân sách cụ thể: users/{uid}/budgets/{monthKey}_{categoryId}
-  static String budgetDoc(
-    String uid, {
-    required String monthKey,
-    required String categoryId,
-  }) => '${budgetsCollection(uid)}/${monthKey}_$categoryId';
 
   /// Collection tổng kết tháng: users/{uid}/monthSummaries
   static String monthSummariesCollection(String uid) =>

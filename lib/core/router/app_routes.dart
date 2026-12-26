@@ -6,7 +6,7 @@ abstract final class AppRoutes {
 
   static const String overview = '/overview';
   static const String transactions = '/transactions';
-  static const String budgets = '/budgets';
+  static const String fixedExpenses = '/fixed-expenses';
   static const String savings = '/savings';
 
   static const String reports = '/reports';
@@ -15,7 +15,12 @@ abstract final class AppRoutes {
   static const String wallets = '/settings/wallets';
   static const String categories = '/settings/categories';
   static const String recurring = '/settings/recurring';
-  static const String fixedExpenses = '/fixed-expenses';
+
+  static const String installments = '/installments';
+  static const String installmentDetailPattern = '/installments/:recurringId';
+
+  static String installmentDetail(String recurringId) =>
+      '/installments/$recurringId';
 
   static const String goalDetailPattern = '/goals/:goalId';
 

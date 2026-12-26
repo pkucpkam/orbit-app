@@ -20,7 +20,7 @@ class FixedExpensesCard extends ConsumerWidget {
       return const SizedBox.shrink();
     }
     final items = ref.watch(fixedExpenseItemsProvider);
-    void openList() => context.push(AppRoutes.fixedExpenses);
+    void openList() => context.go(AppRoutes.fixedExpenses);
 
     if (items.isEmpty) {
       return Padding(

@@ -5,6 +5,7 @@ import 'package:quy_dao/data/providers/app_state_providers.dart';
 import 'package:quy_dao/data/repositories/app_providers.dart';
 import 'package:quy_dao/data/repositories/recurring_repository.dart';
 import 'package:quy_dao/data/repositories/transaction_repository.dart';
+import 'package:quy_dao/features/recurring/application/installment_providers.dart';
 import 'package:quy_dao/features/recurring/domain/fixed_expense.dart';
 import 'package:quy_dao/features/transactions/application/transaction_actions.dart';
 
@@ -17,6 +18,7 @@ final fixedExpenseItemsProvider = Provider.autoDispose<List<FixedExpenseItem>>(
     monthTransactions: ref.watch(selectedMonthTransactionsProvider),
     monthKey: ref.watch(selectedMonthKeyProvider),
     monthStartDay: ref.watch(monthStartDayProvider),
+    installments: ref.watch(installmentsProvider),
   ),
   name: 'fixedExpenseItemsProvider',
 );

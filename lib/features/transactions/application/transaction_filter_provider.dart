@@ -3,8 +3,8 @@ import 'package:quy_dao/data/models/transaction.dart';
 import 'package:quy_dao/data/providers/app_state_providers.dart';
 import 'package:quy_dao/features/transactions/domain/transaction_filter.dart';
 
-/// Bộ lọc của tab Giao dịch; màn Ngân sách và Báo cáo cũng đặt bộ lọc này
-/// trước khi chuyển sang tab đó.
+/// Bộ lọc của tab Giao dịch; màn Báo cáo cũng đặt bộ lọc này trước khi
+/// chuyển sang tab đó.
 class TransactionFilterNotifier extends Notifier<TransactionFilter> {
   @override
   TransactionFilter build() => const TransactionFilter();

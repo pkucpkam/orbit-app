@@ -19,7 +19,6 @@ const String testUid = 'test_user';
 class MockUser extends Mock implements User {}
 
 class FakeNotificationService implements NotificationService {
-  final List<String> budgetAlerts = <String>[];
   final Map<ReminderKind, List<LocalReminder>> reminders =
       <ReminderKind, List<LocalReminder>>{};
 
@@ -34,12 +33,6 @@ class FakeNotificationService implements NotificationService {
     ReminderKind kind,
     List<LocalReminder> reminders,
   ) async => this.reminders[kind] = reminders;
-
-  @override
-  Future<void> showBudgetAlert({
-    required String categoryName,
-    required int percent,
-  }) async => budgetAlerts.add('$categoryName $percent');
 }
 
 class FakeBiometricService implements BiometricService {

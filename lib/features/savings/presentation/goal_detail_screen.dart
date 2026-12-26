@@ -63,6 +63,32 @@ class GoalDetailScreen extends ConsumerWidget {
     }
   }
 
+  Future<void> _delete(
+    BuildContext context,
+    WidgetRef ref,
+    SavingGoal goal,
+  ) async {
+    final uid = ref.read(currentUidProvider);
+    if (uid == null) return;
+    final navigator = Navigator.of(context);
+    final messenger = ScaffoldMessenger.of(context);
+    final repository = ref.read(goalRepositoryProvider);
+    final isConfirmed = await showConfirmDialog(
+      context,
+      title: AppStrings.deleteGoal,
+      message: AppStrings.deleteGoalMessage,
+      confirmLabel: AppStrings.delete,
+    );
+    if (!isConfirmed) return;
+    try {
+      await repository.deleteGoal(uid, goal.id);
+      if (context.mounted) navigator.pop();
+      showNoticeOn(messenger, AppStrings.goalDeleted);
+    } catch (_) {
+      showNoticeOn(messenger, AppStrings.deleteGoalFailed);
+    }
+  }
+
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final goals = ref.watch(allGoalsStreamProvider);
@@ -88,6 +114,11 @@ class GoalDetailScreen extends ConsumerWidget {
                     ? Icons.unarchive_outlined
                     : Icons.archive_outlined,
               ),
+            ),
+            IconButton(
+              tooltip: AppStrings.deleteGoal,
+              onPressed: () => _delete(context, ref, goal),
+              icon: const Icon(Icons.delete_outline_rounded),
             ),
           ],
         ],

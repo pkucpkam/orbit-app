@@ -6,11 +6,12 @@ import 'package:quy_dao/features/auth/application/session.dart';
 import 'package:quy_dao/features/auth/presentation/setup_screen.dart';
 import 'package:quy_dao/features/auth/presentation/splash_screen.dart';
 import 'package:quy_dao/features/auth/presentation/welcome_screen.dart';
-import 'package:quy_dao/features/budgets/presentation/budgets_screen.dart';
 import 'package:quy_dao/features/guide/presentation/guide_screen.dart';
 import 'package:quy_dao/features/home/presentation/app_shell.dart';
 import 'package:quy_dao/features/home/presentation/overview_screen.dart';
 import 'package:quy_dao/features/recurring/presentation/fixed_expenses_screen.dart';
+import 'package:quy_dao/features/recurring/presentation/installment_detail_screen.dart';
+import 'package:quy_dao/features/recurring/presentation/installments_screen.dart';
 import 'package:quy_dao/features/recurring/presentation/recurring_screen.dart';
 import 'package:quy_dao/features/reports/presentation/reports_screen.dart';
 import 'package:quy_dao/features/savings/presentation/goal_detail_screen.dart';
@@ -63,7 +64,7 @@ final routerProvider = Provider<GoRouter>((ref) {
         branches: <StatefulShellBranch>[
           _branch(AppRoutes.overview, const OverviewScreen()),
           _branch(AppRoutes.transactions, const TransactionsScreen()),
-          _branch(AppRoutes.budgets, const BudgetsScreen()),
+          _branch(AppRoutes.fixedExpenses, const FixedExpensesScreen()),
           _branch(AppRoutes.savings, const SavingsScreen()),
         ],
       ),
@@ -73,7 +74,13 @@ final routerProvider = Provider<GoRouter>((ref) {
       _route(AppRoutes.wallets, const WalletsScreen()),
       _route(AppRoutes.categories, const CategoriesScreen()),
       _route(AppRoutes.recurring, const RecurringScreen()),
-      _route(AppRoutes.fixedExpenses, const FixedExpensesScreen()),
+      _route(AppRoutes.installments, const InstallmentsScreen()),
+      GoRoute(
+        path: AppRoutes.installmentDetailPattern,
+        builder: (context, state) => InstallmentDetailScreen(
+          recurringId: state.pathParameters['recurringId']!,
+        ),
+      ),
       GoRoute(
         path: AppRoutes.goalDetailPattern,
         builder: (context, state) =>

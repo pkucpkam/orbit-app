@@ -4,7 +4,7 @@ Oct 11, 2026 · @Phuc Pham Pro
 
 ## 1. Tổng quan
 
-App giúp ghi thu chi trong dưới 10 giây, so sánh dự tính với thực tế, và biến mục tiêu tiết kiệm thành tiến độ nhìn thấy được mỗi ngày để giữ động lực.
+App giúp ghi thu chi trong dưới 10 giây, tick các khoản cố định đã trả, và biến mục tiêu tiết kiệm thành tiến độ nhìn thấy được mỗi ngày để giữ động lực.
 
 **Giả định mặc định** (sửa nếu không đúng): một người dùng, tiền VND, tiếng Việt, Android + iOS, ưu tiên offline, múi giờ Asia/Ho\_Chi\_Minh.
 
@@ -17,9 +17,8 @@ App giúp ghi thu chi trong dưới 10 giây, so sánh dự tính với thực t
 **Nguyên tắc sản phẩm**
 
 - Nhập nhanh trước, chi tiết sau: số tiền + danh mục là đủ để lưu.
-- Dự tính và thực tế luôn đặt cạnh nhau, ở mọi màn hình có số tiền.
 - Tiến độ phải nhìn thấy: vòng tiến độ, cột mốc, số ngày còn lại.
-- Ngôn ngữ trung tính. Vượt ngân sách là thông tin để điều chỉnh, không phải lỗi.
+- Ngôn ngữ trung tính. Chi nhiều hơn thu là thông tin để điều chỉnh, không phải lỗi.
 
 **Phạm vi MVP**
 
@@ -27,7 +26,7 @@ App giúp ghi thu chi trong dưới 10 giây, so sánh dự tính với thực t
 | --- | --- |
 | Đăng nhập, ví, danh mục | Giao dịch định kỳ |
 | Ghi thu / chi / chuyển ví | Xuất CSV, sao lưu |
-| Ngân sách dự tính theo tháng, so sánh thực tế | Đa tiền tệ |
+| Khoản cố định hằng tháng, tick khi đã chi | Đa tiền tệ |
 | Mục tiêu tiết kiệm, tiến độ, cột mốc, streak | Chia sẻ ví với người thân |
 | Báo cáo tháng cơ bản | Dark mode, widget màn hình chính |
 | Nhắc ghi chép hằng ngày | Quét hóa đơn, đọc SMS ngân hàng |
@@ -66,7 +65,6 @@ Lệnh này ghi `./DESIGN.md` ở thư mục gốc (thêm `--out ./docs/design.m
 - `CategoryAvatar`: icon trong vòng tròn, màu theo danh mục.
 - `AmountText`: hiển thị tiền VND, số tabular để các hàng thẳng cột, thu / chi khác màu và có dấu +/−.
 - `OrbitProgressRing`: vòng nền mờ + cung cam chạy theo phần trăm, đầu cung có chấm tròn như một hành tinh trên quỹ đạo. Animation 600 ms khi mở màn hình và khi giá trị đổi.
-- `BudgetBar`: thanh dự tính vs thực tế, 3 trạng thái màu (bình thường, từ 80%, vượt 100%).
 
 **Cần kiểm tra khi nhận `DESIGN.md`**
 
@@ -76,19 +74,19 @@ Lệnh này ghi `./DESIGN.md` ở thư mục gốc (thêm `--out ./docs/design.m
 
 ## 3. UI và màn hình
 
-**Điều hướng:** thanh dưới 4 mục (Tổng quan, Giao dịch, Ngân sách, Tiết kiệm) với nút `+` tròn cam nằm giữa để ghi nhanh từ bất kỳ đâu. Báo cáo mở từ Tổng quan, Cài đặt mở bằng avatar góc trên. Dùng `go_router` với `StatefulShellRoute` để mỗi tab giữ trạng thái riêng.
+**Điều hướng:** thanh dưới 4 mục (Tổng quan, Giao dịch, Cố định, Tiết kiệm) với nút `+` tròn cam nằm giữa để ghi nhanh từ bất kỳ đâu. Báo cáo mở từ Tổng quan, Cài đặt mở bằng avatar góc trên. Dùng `go_router` với `StatefulShellRoute` để mỗi tab giữ trạng thái riêng.
 
 | Màn hình | Thành phần chính | Hành vi |
 | --- | --- | --- |
 | Onboarding | 3 slide giới thiệu, đăng nhập (Google / Apple / email), tạo ví đầu tiên + số dư ban đầu, chọn ngày bắt đầu tháng (ngày nhận lương) | Bỏ qua được slide, bắt buộc có 1 ví để vào app |
-| Tổng quan | Lời chào + avatar; thẻ lớn "Còn có thể chi" của tháng kèm số tiền chi được mỗi ngày; hàng Thu / Chi / Dư thực tế; khối dự tính vs thực tế (2 thanh); thẻ mục tiêu nổi bật với `OrbitProgressRing`; streak; 5 giao dịch gần nhất; câu động lực theo tình trạng | Chạm thẻ nào mở màn hình tương ứng; kéo xuống để làm mới; đổi tháng bằng mũi tên ở đầu trang |
+| Tổng quan | Lời chào + avatar; thẻ lớn "Còn có thể chi" của tháng kèm số tiền chi được mỗi ngày; hàng Thu / Chi / Dư thực tế; khoản cố định của tháng để tick nhanh; thẻ mục tiêu nổi bật với `OrbitProgressRing`; streak; 5 giao dịch gần nhất; câu động lực theo tình trạng | Chạm thẻ nào mở màn hình tương ứng; kéo xuống để làm mới; đổi tháng bằng mũi tên ở đầu trang |
 | Thêm giao dịch | Thanh chọn pill Chi / Thu / Chuyển ví / Gửi tiết kiệm; số tiền cỡ lớn + bàn phím số tự vẽ (có nút 000); lưới danh mục tròn; chọn ví; ngày (mặc định hôm nay); ghi chú | Lưu = `Lưu` hoặc `Lưu và thêm tiếp`; nhớ danh mục + ví dùng gần nhất; chọn "Gửi tiết kiệm" thì hiện chọn mục tiêu |
 | Danh sách giao dịch | Chip lọc (tháng, loại, danh mục, ví), ô tìm theo ghi chú, nhóm theo ngày kèm tổng ngày | Vuốt trái xóa, vuốt phải sửa; xóa có snackbar Hoàn tác 5 giây; tải thêm 30 dòng mỗi lần cuộn |
-| Ngân sách | Chọn tháng; 2 tab Dự tính thu / Dự tính chi; mỗi danh mục một hàng: dự tính, thực tế, còn lại + `BudgetBar`; tổng kết Dư dự tính vs Dư thực tế | Chạm số dự tính để sửa tại chỗ; nút `Sao chép từ tháng trước`; chạm hàng mở danh sách giao dịch của danh mục |
+| Cố định | Chọn tháng; dòng tổng đã chi mấy khoản và còn phải chi bao nhiêu; mỗi khoản một hàng: ô tick, tên, hạn, ví, số tiền | Tick thì trừ ví, bỏ tick thì hoàn lại; chạm hàng để sửa khoản hoặc xem tiến độ trả góp; nút `+` để thêm khoản |
 | Tiết kiệm (danh sách) | Thẻ mỗi mục tiêu: tên, `OrbitProgressRing`, đã gom / mục tiêu, số ngày còn lại, nhãn Đúng tiến độ / Chậm | Nút `Tạo mục tiêu`; mục tiêu đã hoàn thành xếp ở nhóm riêng bên dưới |
 | Chi tiết mục tiêu | Vòng tiến độ lớn; số cần gom mỗi tháng; 4 cột mốc 25 / 50 / 75 / 100%; lịch sử các lần gửi | Nút `Gửi thêm`; đạt cột mốc thì có animation chúc mừng + lưu lại ngày đạt |
 | Tạo / sửa mục tiêu | Tên, số tiền mục tiêu, hạn (ngày), số đã có sẵn, icon + màu | Hiện ngay bản xem trước "cần gom X mỗi tháng" khi nhập |
-| Báo cáo | Chọn tháng / quý / năm; donut chi theo danh mục; đường thu chi 6 hoặc 12 tháng; cột dự tính vs thực tế; top 5 khoản chi lớn nhất | Chạm lát donut lọc danh sách giao dịch tương ứng |
+| Báo cáo | Chọn tháng / quý / năm; donut chi theo danh mục; đường thu chi 6 hoặc 12 tháng; tổng thu, chi, dư; top 5 khoản chi lớn nhất | Chạm lát donut lọc danh sách giao dịch tương ứng |
 | Cài đặt | Ví, danh mục (thêm, sửa, ẩn, sắp xếp), ngày bắt đầu tháng, giờ nhắc, khóa sinh trắc học, xuất dữ liệu, đăng xuất, xóa tài khoản | Xóa tài khoản phải xác nhận 2 bước |
 
 **Trạng thái dùng chung cho mọi màn hình**
@@ -97,34 +95,30 @@ Lệnh này ghi `./DESIGN.md` ở thư mục gốc (thêm `--out ./docs/design.m
 - Trống: minh họa nhỏ + một câu + nút hành động (ví dụ "Chưa có giao dịch tháng này, thêm khoản đầu tiên").
 - Lỗi: thông báo ngắn + nút Thử lại.
 - Offline: dải nhỏ "Đang offline, dữ liệu sẽ đồng bộ khi có mạng"; mọi thao tác ghi vẫn chạy bình thường.
-- Tiền vượt ngân sách dùng màu cảnh báo nhẹ và câu trung tính ("Đã dùng 112% ngân sách Ăn uống").
 
 ## 4. Chức năng chi tiết
 
-MVP gồm 18 chức năng (4 chức năng còn lại để v1.1), mỗi cái có tiêu chí chấp nhận để test được. Ba loại giao dịch dùng chung một collection: `income`, `expense`, `transfer`, và `saving` (gửi vào mục tiêu).
+Nhóm ngân sách (BUD-1 đến BUD-4) đã bỏ theo ADR-0007. Các chức năng còn lại chia làm MVP và v1.1, mỗi cái có tiêu chí chấp nhận để test được. Ba loại giao dịch dùng chung một collection: `income`, `expense`, `transfer`, và `saving` (gửi vào mục tiêu).
 
 | Mã | Chức năng | Ưu tiên | Tiêu chí chấp nhận |
 | --- | --- | --- | --- |
 | AUTH-1 | Đăng nhập Google, Apple (iOS), email + mật khẩu | MVP | Đăng nhập xong vào thẳng Tổng quan; lần mở sau không phải đăng nhập lại |
 | WAL-1 | Quản lý ví (tiền mặt, ngân hàng, ví điện tử) | MVP | Mỗi ví có số dư; số dư đổi đúng khi thêm, sửa, xóa giao dịch |
-| CAT-1 | Danh mục mặc định + tự tạo | MVP | Có sẵn bộ danh mục chi và thu khi tạo tài khoản; danh mục đã có giao dịch chỉ được ẩn, không xóa cứng |
+| CAT-1 | Danh mục mặc định + tự tạo | MVP | Có sẵn bộ danh mục chi và thu khi tạo tài khoản; danh mục đã có giao dịch chỉ được ẩn, không xóa cứng; tạo nhanh được ngay ở mọi chỗ chọn danh mục |
 | TXN-1 | Thêm thu / chi | MVP | Lưu được trong tối đa 4 thao tác (số tiền, danh mục, Lưu); số tiền là số nguyên lớn hơn 0 |
-| TXN-2 | Sửa, xóa giao dịch | MVP | Sửa số tiền hoặc ví thì số dư ví, tổng tháng, ngân sách, mục tiêu cập nhật đúng; xóa có Hoàn tác |
+| TXN-2 | Sửa, xóa giao dịch | MVP | Sửa số tiền hoặc ví thì số dư ví, tổng tháng, khoản cố định, mục tiêu cập nhật đúng; xóa bằng vuốt trái hoặc nút Xóa trong màn sửa, có Hoàn tác |
 | TXN-3 | Chuyển giữa ví | MVP | Không tính vào thu hay chi; tổng số dư các ví không đổi |
 | TXN-4 | Tìm, lọc, phân trang | MVP | Lọc kết hợp được nhiều điều kiện; cuộn mượt với 5.000 giao dịch |
 | TXN-5 | Giao dịch định kỳ (lương, tiền nhà, gói thuê bao) | v1.1 | Tự sinh giao dịch đúng ngày khi mở app, không sinh trùng |
-| TXN-6 | Khoản chi cố định hằng tháng | v1.1 | Liệt kê khoản và hạn trong tháng; tick thì tạo giao dịch chi và trừ ví, bỏ tick thì hoàn lại; khoản thay đổi thì hỏi số thực trả; nhắc 9 giờ sáng hôm trước hạn; sang tháng mới tự về chưa chi |
-| BUD-1 | Dự tính chi theo danh mục từng tháng | MVP | Đặt, sửa được; có `Sao chép từ tháng trước` |
-| BUD-2 | Dự tính thu từng tháng (lương, thu nhập thêm) | MVP | Có dự tính thu tổng và theo nguồn thu |
-| BUD-3 | So sánh dự tính vs thực tế | MVP | Hiện dự tính, thực tế, chênh lệch, phần trăm; cập nhật ngay khi có giao dịch mới |
-| BUD-4 | Cảnh báo ngân sách | MVP | Thông báo khi một danh mục chạm 80% và 100%, mỗi mức chỉ báo một lần mỗi tháng |
-| SAV-1 | Tạo, sửa, lưu trữ mục tiêu tiết kiệm | MVP | Có tên, số tiền, hạn, icon; hạn phải sau hôm nay |
+| TXN-6 | Khoản chi cố định hằng tháng (tab Cố định) | MVP | Liệt kê khoản và hạn trong tháng; tick thì tạo giao dịch chi và trừ ví, bỏ tick thì hoàn lại; khoản thay đổi thì hỏi số thực trả; nhắc 9 giờ sáng hôm trước hạn; sang tháng mới tự về chưa chi |
+| TXN-7 | Theo dõi trả góp | v1.1 | Khoản cố định có tổng phải trả; hiện phần trăm đã trả, còn lại, hạn kỳ tới và kỳ cuối dự kiến; trả bằng tick hoặc chọn khoản góp khi thêm khoản chi; sửa, xóa giao dịch thì tiến độ đổi theo; trả đủ thì tự dừng |
+| SAV-1 | Tạo, sửa, lưu trữ mục tiêu tiết kiệm | MVP | Có tên, số tiền, hạn, icon; hạn phải sau hôm nay; xóa mục tiêu thì xóa luôn các lần gửi, rút và hoàn tiền về ví (cần mạng, phải xác nhận) |
 | SAV-2 | Gửi thêm / rút bớt vào mục tiêu | MVP | Gửi tạo giao dịch `saving` trừ ví; rút tạo giao dịch ngược lại; đã gom không âm |
 | SAV-3 | Gợi ý mức gom mỗi tháng và trạng thái tiến độ | MVP | Công thức ở mục 5; đổi ngay khi sửa hạn hoặc số tiền |
 | SAV-4 | Cột mốc và chúc mừng | MVP | Đạt 25 / 50 / 75 / 100% hiện animation đúng một lần mỗi cột mốc |
 | SAV-5 | Tự gom phần dư cuối tháng vào mục tiêu | v1.1 | Chỉ gợi ý, người dùng bấm xác nhận mới tạo giao dịch |
 | MOT-1 | Streak ghi chép + "ngày không chi" | MVP | Streak tăng khi có ghi chép hoặc bấm "hôm nay không chi"; hoạt động cả khi offline |
-| RPT-1 | Báo cáo tháng | MVP | Donut, đường thu chi, cột dự tính vs thực tế khớp với danh sách giao dịch |
+| RPT-1 | Báo cáo tháng | MVP | Donut, đường thu chi, tổng thu chi dư khớp với danh sách giao dịch |
 | NOT-1 | Nhắc ghi chép hằng ngày | MVP | Thông báo cục bộ, giờ mặc định 21:00, tắt hoặc đổi giờ trong Cài đặt; ngày đã ghi chép thì không nhắc; lịch đặt sẵn 14 ngày và nối dài mỗi lần mở app |
 | SEC-1 | Khóa app bằng vân tay / Face ID | v1.1 | Mở lại app sau nền hơn 1 phút thì hỏi xác thực; bật khóa thì che nội dung ở màn hình đa nhiệm |
 | DATA-1 | Xuất CSV, xóa tài khoản | v1.1 | Xuất đủ giao dịch của khoảng thời gian chọn; xóa tài khoản xóa hết dữ liệu trên Firestore |
@@ -154,13 +148,12 @@ Tiền đã gửi tiết kiệm không bị coi là "chi tiêu", nếu không ng
 
 ```latex
 \text{Dư thực tế} = \sum \text{Thu} - \sum \text{Chi}
-\text{Dư dự tính} = \sum \text{Dự tính thu} - \sum \text{Dự tính chi}
-\text{Chênh lệch} = \text{Dư thực tế} - \text{Dư dự tính}
-\text{Mức dùng ngân sách} = \frac{\text{Chi thực tế của danh mục}}{\text{Dự tính chi của danh mục}}
-\text{Chi được mỗi ngày} = \frac{\text{Dự tính chi tổng} - \text{Đã chi}}{\text{Số ngày còn lại trong tháng}}
+\text{Còn có thể chi} = \max(0, \sum \text{Số dư ví đang dùng} - \text{Khoản cố định chưa chi})
+\text{Chi được mỗi ngày} = \frac{\text{Còn có thể chi}}{\text{Số ngày còn lại trong tháng}}
+\text{Vòng tiến độ} = \frac{\text{Đã chi}}{\text{Đã thu}}
 ```
 
-Thẻ "Còn có thể chi" ở Tổng quan = Dự tính chi tổng − Đã chi − Khoản cố định chưa chi của tháng (không nhỏ hơn 0; "Chi được mỗi ngày" cũng tính từ số này). Nếu chưa đặt dự tính chi thì dùng Dự tính thu − Đã chi − phần cần gom tiết kiệm của tháng.
+Thẻ "Còn có thể chi" chỉ hiện ở tháng hiện tại vì số dư ví là số của hôm nay. Tick một khoản cố định không làm đổi con số này. Ví không đủ thì báo còn thiếu bao nhiêu để trả khoản cố định. Tháng chưa có khoản thu thì vòng tiến độ để trống.
 
 **Công thức mục tiêu tiết kiệm**
 
@@ -178,8 +171,8 @@ Thẻ "Còn có thể chi" ở Tổng quan = Dự tính chi tổng − Đã chi 
 
 - Streak: số ngày liên tiếp có ít nhất một ghi chép hoặc bấm "hôm nay không chi". Bỏ lỡ một ngày thì về 0, nhưng luôn hiện kỷ lục dài nhất để không gây nản.
 - Cột mốc 25 / 50 / 75 / 100% mỗi mục tiêu, kèm câu nói theo tình trạng ("Còn 3 tháng, bạn đã đi được hơn nửa chặng").
-- Tổng kết cuối tháng: dư thực tế so với dự tính, mục tiêu nào tiến thêm bao nhiêu phần trăm, một gợi ý cho tháng sau.
-- Không dùng cơ chế gây áp lực hay xấu hổ khi vượt ngân sách.
+- Tổng kết cuối tháng: dư hay chi nhiều hơn thu, mục tiêu nào tiến thêm bao nhiêu phần trăm, một gợi ý cho tháng sau.
+- Không dùng cơ chế gây áp lực hay xấu hổ khi chi nhiều.
 
 ## 6. Thiết kế Firestore
 
@@ -190,7 +183,7 @@ users/{uid}                         hồ sơ + cài đặt
   ├─ wallets/{walletId}             ví, có balance
   ├─ categories/{categoryId}        danh mục thu / chi
   ├─ transactions/{txId}            thu, chi, chuyển ví, gửi tiết kiệm
-  ├─ budgets/{monthKey_categoryId}  dự tính của một danh mục trong một tháng
+  ├─ budgets/{monthKey_categoryId}  dữ liệu bản cũ, app không còn đọc hay ghi (ADR-0007)
   ├─ monthSummaries/{monthKey}      tổng hợp tháng (thu, chi, tiết kiệm, theo danh mục)
   ├─ goals/{goalId}                 mục tiêu tiết kiệm
   ├─ recurring/{recurringId}        mẫu giao dịch định kỳ
@@ -205,10 +198,10 @@ users/{uid}                         hồ sơ + cài đặt
 | `wallets` | `name`, `type` (`cash` / `bank` / `ewallet`), `balance`, `initialBalance`, `archived`, `order` | `balance` đổi bằng `FieldValue.increment` |
 | `categories` | `name`, `type` (`income` / `expense`), `icon`, `colorToken`, `order`, `archived` | Có giao dịch rồi thì chỉ `archived: true` |
 | `transactions` | `type`, `amount`, `walletId`, `toWalletId?`, `categoryId?`, `goalId?`, `isWithdrawal?`, `note`, `date`, `monthKey`, `recurringId?`, `createdAt`, `updatedAt` | `amount` luôn là số nguyên dương; `isWithdrawal: true` là giao dịch `saving` rút từ mục tiêu về ví, thiếu field nghĩa là gửi |
-| `budgets` | `monthKey`, `categoryId`, `type`, `plannedAmount` | Doc id `2026-10_{categoryId}` nên sửa là ghi đè, không tạo trùng |
+| `budgets` | `monthKey`, `categoryId`, `type`, `plannedAmount` | Dữ liệu của bản cũ. Giữ trong rules để xóa được cùng tài khoản |
 | `monthSummaries` | `totalIncome`, `totalExpense`, `totalSaved`, `byCategory` (map `categoryId` → số tiền), `loggedDays` (mảng ngày có ghi chép), `updatedAt` | Doc id = `monthKey` |
 | `goals` | `name`, `targetAmount`, `savedAmount`, `startDate`, `targetDate`, `icon`, `colorToken`, `status` (`active` / `completed` / `archived`), `milestonesReached` (mảng 25, 50...), `completedAt?` | `savedAmount` là số tổng hợp từ giao dịch `saving`, cộng số đã có sẵn nhập lúc tạo |
-| `recurring` | `type` (`income` / `expense`), `amount`, `walletId`, `categoryId`, `note`, `frequency` (`weekly` / `monthly` / `yearly`), `startDate`, `nextDate`, `active`, `dueDay?`, `isVariableAmount?` | Giao dịch sinh ra có id `{recurringId}_{YYYY-MM-DD}` để không trùng. Có `dueDay` (1–31) là khoản cố định: không tự ghi, trạng thái đã chi suy ra từ giao dịch của tháng có cùng `recurringId`. `isVariableAmount: true` thì hỏi số thực trả khi tick |
+| `recurring` | `type` (`income` / `expense`), `amount`, `walletId`, `categoryId`, `note`, `frequency` (`weekly` / `monthly` / `yearly`), `startDate`, `nextDate`, `active`, `dueDay?`, `isVariableAmount?`, `installmentTotal?`, `installmentPaidBefore?` | Giao dịch sinh ra có id `{recurringId}_{YYYY-MM-DD}` để không trùng. Có `dueDay` (1–31) là khoản cố định: không tự ghi, trạng thái đã chi suy ra từ giao dịch của tháng có cùng `recurringId`. `isVariableAmount: true` thì hỏi số thực trả khi tick. Có `installmentTotal` là trả góp: đã trả = `installmentPaidBefore` + tổng giao dịch `expense` cùng `recurringId`, không lưu biến đếm (ADR-0006) |
 | `stats/streak` | `currentStreak`, `longestStreak`, `lastLogDate` | Chỉ để cache, tính lại được từ `loggedDays` |
 
 **Ví dụ document giao dịch gửi tiết kiệm**
@@ -321,17 +314,17 @@ lib/
     router/                     app_router.dart (go_router)
     utils/                      money_format.dart, month_key.dart, date_utils.dart
     widgets/                    pill_button, pill_chip, category_avatar,
-                                amount_text, orbit_progress_ring, budget_bar
+                                amount_text, orbit_progress_ring
   data/
     firestore_paths.dart        tên collection/doc ở một chỗ
     models/                     freezed + json_serializable
-    repositories/               transaction_repo, wallet_repo, budget_repo,
+    repositories/               transaction_repo, wallet_repo, recurring_repo,
                                 goal_repo, summary_repo (interface + impl Firestore)
   features/
     auth/        presentation/ application/ domain/
     home/
     transactions/
-    budgets/
+    recurring/
     savings/
     reports/
     settings/
@@ -348,7 +341,7 @@ lib/
 | Model | `freezed`, `json_serializable`, `build_runner` | Model bất biến + chuyển JSON |
 | Định dạng | `intl` | Tiền VND, ngày giờ `vi_VN` |
 | Biểu đồ | `fl_chart` | Donut, đường, cột |
-| Thông báo | `flutter_local_notifications` | Nhắc ghi chép, cảnh báo ngân sách |
+| Thông báo | `flutter_local_notifications` | Nhắc ghi chép, nhắc hạn khoản cố định |
 | Bảo mật | `local_auth` | Vân tay, Face ID |
 | Test | `fake_cloud_firestore`, `mocktail` | Test repository và logic |
 
@@ -356,10 +349,10 @@ lib/
 
 **Kiểm thử**
 
-- Unit test cho mọi hàm công thức ở mục 5 (ca biên: hạn là hôm nay, đã gom vượt mục tiêu, dự tính bằng 0 thì không chia cho 0).
+- Unit test cho mọi hàm công thức ở mục 5 (ca biên: hạn là hôm nay, đã gom vượt mục tiêu, chưa có khoản thu thì không chia cho 0).
 - Test repository bằng `fake_cloud_firestore`: thêm, sửa, xóa giao dịch thì số dư ví và `monthSummaries` khớp với tổng tính tay.
 - Test Security Rules bằng Firebase Emulator.
-- Golden test cho `OrbitProgressRing` ở 0%, 25%, 100% và `BudgetBar` ở 3 trạng thái.
+- Golden test cho `OrbitProgressRing` ở 0%, 25%, 100%.
 - Widget test luồng quan trọng nhất: mở app → thêm khoản chi → thấy số liệu Tổng quan đổi.
 
 ## 9. Roadmap và câu hỏi cần chốt
@@ -368,7 +361,7 @@ Làm theo thứ tự dưới đây, mỗi giai đoạn dùng được ngay rồi
 
 1. **Nền tảng:** tạo project Flutter, chạy `npx getdesign@latest add mastercard`, dựng `app_tokens.dart` + theme, các widget dùng chung (`PillButton`, `CategoryAvatar`, `OrbitProgressRing`), Firebase `dev`, đăng nhập. Xong khi: đăng nhập được và thấy màn hình mẫu đúng phong cách DESIGN.md.
 2. **Lõi thu chi:** ví, danh mục, thêm / sửa / xóa giao dịch bằng `WriteBatch`, danh sách giao dịch, Security Rules + test emulator. Xong khi: số dư ví và `monthSummaries` luôn khớp tổng tính tay.
-3. **Dự tính vs thực tế:** màn Ngân sách, `BudgetBar`, thẻ so sánh ở Tổng quan, cảnh báo 80% / 100%. Xong khi: đổi một khoản chi thì thanh ngân sách đổi ngay.
+3. **Khoản cố định:** tab Cố định, tick để trừ ví, thẻ "Còn có thể chi" ở Tổng quan. Xong khi: tick một khoản thì số dư ví và danh sách đổi ngay (thay cho ngân sách, ADR-0007).
 4. **Tiết kiệm và động lực:** mục tiêu, gửi / rút, tiến độ, cột mốc, streak, nhắc hằng ngày. Xong khi: tạo mục tiêu, gửi tiền, thấy vòng tiến độ chạy và nhận chúc mừng ở mốc đầu tiên.
 5. **Báo cáo và hoàn thiện:** báo cáo tháng, trạng thái trống / lỗi / offline, App Check, kiểm tra tương phản và cỡ chữ lớn, thử trên máy thật Android và iOS. Xong khi: dùng thật một tháng không lệch số.
 6. **v1.1:** giao dịch định kỳ, tự gom phần dư, khóa sinh trắc học, xuất CSV, xóa tài khoản đầy đủ.

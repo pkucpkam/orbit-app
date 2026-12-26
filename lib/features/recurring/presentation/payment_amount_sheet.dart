@@ -59,7 +59,10 @@ class _PaymentAmountSheetState extends State<PaymentAmountSheet> {
     ),
     children: <Widget>[
       const FieldLabel(AppStrings.actualPaidAmount),
-      MoneyField(controller: _amountController),
+      MoneyField(
+        controller: _amountController,
+        onChanged: (_) => setState(() => _errorMessage = null),
+      ),
       const SizedBox(height: AppTokens.space8),
     ],
   );

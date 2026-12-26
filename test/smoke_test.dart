@@ -66,7 +66,7 @@ void main() {
     await app.pump(tester, size: const Size(320, 568));
     for (final tab in <String>[
       AppStrings.tabTransactions,
-      AppStrings.tabBudgets,
+      AppStrings.tabFixedExpenses,
       AppStrings.tabSavings,
       AppStrings.tabOverview,
     ]) {

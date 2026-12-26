@@ -1,15 +1,11 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:quy_dao/core/utils/month_key.dart';
-import 'package:quy_dao/data/models/budget.dart';
-import 'package:quy_dao/data/models/domain_values.dart';
 import 'package:quy_dao/data/models/month_summary.dart';
 import 'package:quy_dao/data/models/transaction.dart';
 import 'package:quy_dao/data/providers/app_state_providers.dart';
 import 'package:quy_dao/data/repositories/app_providers.dart';
-import 'package:quy_dao/data/repositories/budget_repository.dart';
 import 'package:quy_dao/data/repositories/month_summary_repository.dart';
 import 'package:quy_dao/data/repositories/transaction_repository.dart';
-import 'package:quy_dao/features/budgets/domain/budget_math.dart';
 import 'package:quy_dao/features/reports/domain/report_builder.dart';
 
 /// Kỳ báo cáo đang xem: loại kỳ và một tháng nằm trong kỳ đó.
@@ -72,8 +68,6 @@ class ReportData {
     required this.monthKeys,
     required this.totalIncome,
     required this.totalExpense,
-    required this.plannedIncome,
-    required this.plannedExpense,
     required this.categoryTotals,
     required this.trend,
     required this.topExpenses,
@@ -82,8 +76,6 @@ class ReportData {
   final List<String> monthKeys;
   final int totalIncome;
   final int totalExpense;
-  final int plannedIncome;
-  final int plannedExpense;
   final List<CategoryTotal> categoryTotals;
   final List<MonthSummary> trend;
   final List<Transaction> topExpenses;
@@ -101,10 +93,7 @@ final reportDataProvider = Provider.autoDispose<AsyncValue<ReportData>>((ref) {
   final expenses = period == ReportPeriod.month
       ? ref.watch(transactionsStreamProvider(anchorMonthKey))
       : ref.watch(_largestExpensesProvider(range));
-  final budgets = <AsyncValue<List<Budget>>>[
-    for (final key in monthKeys) ref.watch(budgetsStreamProvider(key)),
-  ];
-  for (final source in <AsyncValue<Object?>>[summaries, expenses, ...budgets]) {
+  for (final source in <AsyncValue<Object?>>[summaries, expenses]) {
     if (source.hasValue) continue;
     return source.hasError
         ? AsyncError<ReportData>(source.error!, source.stackTrace!)
@@ -115,7 +104,6 @@ final reportDataProvider = Provider.autoDispose<AsyncValue<ReportData>>((ref) {
   MonthSummary summaryOf(String key) =>
       byMonth[key] ?? MonthSummary(monthKey: key);
   final inPeriod = monthKeys.map(summaryOf).toList();
-  final plans = budgets.expand((months) => months.requireValue).toList();
 
   return AsyncData<ReportData>(
     ReportData(
@@ -125,8 +113,6 @@ final reportDataProvider = Provider.autoDispose<AsyncValue<ReportData>>((ref) {
         0,
         (total, item) => total + item.totalExpense,
       ),
-      plannedIncome: plannedTotal(plans, TransactionType.income),
-      plannedExpense: plannedTotal(plans, TransactionType.expense),
       categoryTotals: expenseByCategory(inPeriod, categories),
       trend: trendMonthKeys(period, anchorMonthKey).map(summaryOf).toList(),
       topExpenses: topExpenses(expenses.requireValue),

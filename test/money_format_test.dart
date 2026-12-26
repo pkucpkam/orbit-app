@@ -2,6 +2,27 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:quy_dao/core/utils/money_format.dart';
 
 void main() {
+  test('MoneyInputFormatter chèn dấu chấm sau từng phím', () {
+    var value = TextEditingValue.empty;
+    final shown = <String>[];
+    for (final digit in '1500000'.split('')) {
+      value = MoneyInputFormatter().formatEditUpdate(
+        value,
+        TextEditingValue(text: '${value.text}$digit'),
+      );
+      shown.add(value.text);
+    }
+    expect(shown, <String>[
+      '1',
+      '15',
+      '150',
+      '1.500',
+      '15.000',
+      '150.000',
+      '1.500.000',
+    ]);
+  });
+
   group('formatMoneyVnd tests', () {
     test('Format số dương chuẩn VND', () {
       final formatted = formatMoneyVnd(1500000);
